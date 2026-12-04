@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Task Tracker ADV. SATISH PUJARA</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -655,7 +655,7 @@ textarea{resize:vertical;min-height:64px}
     fill($("meSel"),"I am…",staff(),me);
     var eg=tasks.filter(function(t){return t.example}).length,n=[];
     if(eg)n.push("<span>"+eg+" example task"+(eg>1?"s are":" is")+' shown so you can see how the tracker works. They are not real clients.</span><button type="button" class="btn small rw oonly" id="clearEg">Remove examples</button>');
-    if(mode==="local")n.push("<span>The shared database is not connected. Tasks added now are saved on this device only.</span>");
+    if(mode==="local")n.push("<span>Sign in to claude.ai to see the firm's shared tracker. Tasks added now are saved on this device only.</span>");
     if(stale)n.push("<span>Can't reach the tracker right now. What you see may be out of date.</span>");
     $("note").hidden=!n.length;$("note").innerHTML=n.join("");
     $("typeList").innerHTML=types().map(function(v){return'<option value="'+esc(v)+'">'}).join("");
@@ -1224,7 +1224,7 @@ textarea{resize:vertical;min-height:64px}
     var ok=function(){toast("Invoice text copied")},fb=function(){var ta=document.createElement("textarea");ta.value=txt;$("iform").appendChild(ta);ta.select();try{document.execCommand("copy");ok()}catch(x){toast("Select the text and copy it yourself.")}ta.remove()};
     try{navigator.clipboard.writeText(txt).then(ok,fb)}catch(x){fb()}};
   $("iPdf").onclick=function(){
-    if(!dl){toast("Download is not available in this view. Use Copy text.");return}
+    if(!dl){toast("Download is not available in this view. Open the tracker in claude.ai, or use Copy text.");return}
     var n=document.body.classList.contains("ro")?invT:invSave(true);if(!n)return;var blob;
     try{blob=invPdf()}catch(x){toast("The PDF maker didn't load. Check your connection and try again.");return}
     var d=invData();dl.save({filename:"Invoice "+d.no.replace(/[\\/]/g,"-")+" "+(d.name||"client").replace(/[^A-Za-z0-9 .&-]/g,"").slice(0,40)+".pdf",data:blob})

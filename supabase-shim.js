@@ -1,7 +1,7 @@
 /* Connects the tracker page to Supabase.
    The page talks to window.claude.use("db" | "user" | "downloads"); this file provides those on a normal
    website: a sign-in screen, the shared data in the Supabase table "docs", and plain browser downloads.
-   If Supabase is not configured the page falls back to saving on the device only. */
+   The tracker page itself is the artifact's page, unchanged. To sign out, open the site address with ?signout at the end. */
 (function () {
   "use strict";
   var done, ready = new Promise(function (r) { done = r; });   // resolves {sb, role} or null
@@ -42,10 +42,11 @@
         '<label>Email<input id="gEmail" type="email" autocomplete="username" required style="' + inp + '"></label>' +
         '<label>Password<input id="gPass" type="password" autocomplete="current-password" required style="' + inp + '"></label>') +
       '<div id="gMsg" role="alert" style="color:var(--late,#b91c1c);font-size:13.5px;min-height:1.2em"></div>' +
-      '<button class="btn primary" type="submit" style="padding:10px 12px;font-size:15px">' + (signedIn ? "Sign out" : "Sign in") + "</button></form>";
+      (sb ? '<button class="btn primary" type="submit" style="padding:10px 12px;font-size:15px">' + (signedIn ? "Sign out" : "Sign in") + "</button>" : "") + "</form>";
     gate.hidden = false;
     var msg = gate.querySelector("#gMsg"), form = gate.querySelector("#gForm"), btn = form.querySelector("button");
     msg.textContent = message || "";
+    if (!sb) { form.addEventListener("submit", function (e) { e.preventDefault(); }); return; }
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       btn.disabled = true;
@@ -63,13 +64,6 @@
       if (r.error) { showGate(sb, "The database is not set up yet. Run supabase/schema.sql in Supabase, then reload.", true); return; }
       if (!r.data) { showGate(sb, "This email is not on the tracker's staff list. Ask the owner to add it.", true); return; }
       if (gate) gate.hidden = true;
-      var bar = document.querySelector(".bar .in");
-      if (bar) {
-        var out = document.createElement("button");
-        out.type = "button"; out.className = "btn small"; out.textContent = "Sign out";
-        out.addEventListener("click", function () { sb.auth.signOut().then(function () { location.reload(); }); });
-        bar.appendChild(out);
-      }
       done({ sb: sb, role: r.data.role });
     }, function () { showGate(sb, "Couldn't reach the database. Check your connection and reload.", true); });
   }
@@ -202,8 +196,13 @@
 
   /* ---------- start ---------- */
   getConfig().then(function (cfg) {
-    if (!cfg || !window.supabase || !window.supabase.createClient) { done(null); return; }
+    if (location.protocol === "file:") { done(null); return; }
+    if (!cfg || !window.supabase || !window.supabase.createClient) {
+      showGate(null, "The database is not connected yet. Add SUPABASE_URL and SUPABASE_ANON_KEY in Vercel (Settings > Environment Variables), redeploy, then reload this page.", true);
+      return;
+    }
     var sb = window.supabase.createClient(cfg.url, cfg.key);
+    if (/[?&]signout\b/.test(location.search)) { sb.auth.signOut().then(function () { location.replace(location.pathname); }); return; }
     sb.auth.getSession().then(function (r) {
       if (r.data && r.data.session) enter(sb); else showGate(sb, "", false);
     }, function () { showGate(sb, "", false); });

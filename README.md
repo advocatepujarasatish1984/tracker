@@ -23,4 +23,6 @@ The firm's task tracker as a website: hosted on Vercel, data in Supabase, sign-i
 2. Supabase → SQL Editor: `insert into public.members (email, role) values ('name@example.com', 'staff');`
 
 Staff see and edit everything except Aadhaar, PAN, home address and salary details, and cannot delete tasks or contacts.
-Without Supabase settings the page still opens, but saves on that device only.
+To sign out on a shared computer, open the site address with `?signout` at the end.
+
+`index.html` is the artifact's page byte for byte, plus two `<script>` lines that load Supabase.
