@@ -87,10 +87,10 @@
         }
       };
     },
-    db: function (ctx) { return makeDb(ctx.sb); }
+    db: function (ctx) { return makeDb(ctx.sb, ctx.viaSite); }
   };
 
-  function makeDb(sb) {
+  function makeDb(sb, viaSite) {
     var cache = {}, subs = {}, loaded = {}, loading = {}, ver = {};
     function clone(v) { return JSON.parse(JSON.stringify(v)); }
     function fail(error) {
@@ -175,7 +175,7 @@
     }
 
     /* other people's changes: live through Supabase Realtime, with a refresh every minute as a safety net */
-    try {
+    if (!viaSite) try {
       sb.channel("tracker-docs").on("postgres_changes", { event: "*", schema: "public", table: "docs" }, function (p) {
         var row = p.eventType === "DELETE" ? p.old : p.new;
         if (!row || !row.collection || !loaded[row.collection]) return;
@@ -184,7 +184,7 @@
       }).subscribe();
     } catch (e) { /* realtime is optional */ }
     function refresh() { if (document.visibilityState !== "hidden") Object.keys(subs).forEach(function (n) { if (loaded[n]) load(n); }); }
-    setInterval(refresh, 60000);
+    setInterval(refresh, viaSite ? 15000 : 60000);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("online", refresh);
 
@@ -201,11 +201,20 @@
       showGate(null, "The database is not connected yet. Add SUPABASE_URL and SUPABASE_ANON_KEY in Vercel (Settings > Environment Variables), redeploy, then reload this page.", true);
       return;
     }
-    var sb = window.supabase.createClient(cfg.url, cfg.key);
     // No sign-in: everyone who opens the site works with full (owner) access.
-    sb.from("docs").select("id").eq("collection", "config").range(0, 0).then(function (r) {
-      if (r.error) { showGate(null, "The database tables are not ready. Run supabase/schema.sql in Supabase (SQL Editor), then reload this page.", true); return; }
-      done({ sb: sb, role: "owner" });
-    }, function () { showGate(null, "Couldn't reach the database. Check your connection and reload.", true); });
+    // Some networks block supabase.co; if the direct connection fails, go through this site's own address instead.
+    function tryConnect(url, viaSite) {
+      var sb = window.supabase.createClient(url, cfg.key, { auth: { persistSession: false, autoRefreshToken: false } });
+      return sb.from("docs").select("id").eq("collection", "config").range(0, 0).then(function (r) {
+        if (r.error && !r.error.code) throw r.error;                    // could not reach it at all
+        return { sb: sb, error: r.error, viaSite: viaSite };
+      });
+    }
+    tryConnect(cfg.url, false)
+      .catch(function () { return tryConnect(location.origin + "/sb", true); })
+      .then(function (c) {
+        if (c.error) { showGate(null, "The database tables are not ready. Run supabase/schema.sql in Supabase (SQL Editor), then reload this page.", true); return; }
+        done({ sb: c.sb, role: "owner", viaSite: c.viaSite });
+      }, function () { showGate(null, "Couldn't reach the database. Check your internet connection and reload this page.", true); });
   });
 })();
