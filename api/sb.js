@@ -11,7 +11,10 @@ module.exports = async function (req, res) {
   var base = process.env.SB_PROXY_TARGET || supabaseUrl(process.env);
   var u = new URL(req.url, "http://local");
   var path = u.pathname.indexOf("/sb/") === 0 ? u.pathname.slice(4) : (u.searchParams.get("p") || "");
-  ["p", "path"].forEach(function (k) { u.searchParams.delete(k); });   // added by the /sb rewrite, not meant for the database
+  // The /sb rewrite adds the path as extra parameters; they are not meant for the database.
+  Array.from(u.searchParams.keys()).forEach(function (k) {
+    if (k === "p" || u.searchParams.getAll(k).indexOf(path) >= 0) u.searchParams.delete(k);
+  });
   res.setHeader("Cache-Control", "no-store");
   if (!base || !/^rest\/v1\//.test(path)) { res.status(404).json({ message: "not found" }); return; }
   var headers = {};
