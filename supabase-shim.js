@@ -1,7 +1,7 @@
 /* Connects the tracker page to Supabase.
    The page talks to window.claude.use("db" | "user" | "downloads"); this file provides those on a normal
-   website: a sign-in screen, the shared data in the Supabase table "docs", and plain browser downloads.
-   The tracker page itself is the artifact's page, unchanged. To sign out, open the site address with ?signout at the end. */
+   website: the shared data in the Supabase table "docs", and plain browser downloads.
+   The tracker page itself is the artifact's page, unchanged. There is no sign-in: anyone with the address has full access. */
 (function () {
   "use strict";
   var done, ready = new Promise(function (r) { done = r; });   // resolves {sb, role} or null
@@ -202,9 +202,10 @@
       return;
     }
     var sb = window.supabase.createClient(cfg.url, cfg.key);
-    if (/[?&]signout\b/.test(location.search)) { sb.auth.signOut().then(function () { location.replace(location.pathname); }); return; }
-    sb.auth.getSession().then(function (r) {
-      if (r.data && r.data.session) enter(sb); else showGate(sb, "", false);
-    }, function () { showGate(sb, "", false); });
+    // No sign-in: everyone who opens the site works with full (owner) access.
+    sb.from("docs").select("id").eq("collection", "config").range(0, 0).then(function (r) {
+      if (r.error) { showGate(null, "The database tables are not ready. Run supabase/schema.sql in Supabase (SQL Editor), then reload this page.", true); return; }
+      done({ sb: sb, role: "owner" });
+    }, function () { showGate(null, "Couldn't reach the database. Check your connection and reload.", true); });
   });
 })();
