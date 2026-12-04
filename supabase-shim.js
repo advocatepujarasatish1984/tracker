@@ -211,15 +211,18 @@
       });
     }
     function within(ms, promise) {
-      return Promise.race([promise, new Promise(function (_, no) { setTimeout(function () { no(new Error("timeout")); }, ms); })]);
+      return Promise.race([promise, new Promise(function (_, no) { setTimeout(function () { no(new Error("no answer in " + ms / 1000 + "s")); }, ms); })]);
     }
+    var BUILD = "7", notes = [];
+    function note(route, e) { notes.push(route + ": " + ((e && e.code) ? e.code + " " : "") + String((e && e.message) || e || "failed").slice(0, 140)); }
+    function details() { return " [Details for support: build " + BUILD + " | " + location.host + " | " + notes.join(" | ") + "]"; }
     // Every computer uses the site's own address first, so all of them behave the same whatever their network allows.
     within(12000, tryConnect(location.origin + "/sb", true))
       .then(function (c) { if (c.error) throw c.error; return c; })
-      .catch(function () { return within(12000, tryConnect(cfg.url, false)); })
+      .catch(function (e) { note("site route", e); return within(12000, tryConnect(cfg.url, false)); })
       .then(function (c) {
-        if (c.error) { showGate(null, "The database tables are not ready. Run supabase/schema.sql in Supabase (SQL Editor), then reload this page.", true); return; }
+        if (c.error) { note("direct", c.error); showGate(null, "The database did not accept the request. Send a screenshot of this message." + details(), true); return; }
         done({ sb: c.sb, role: "owner", viaSite: c.viaSite });
-      }, function () { showGate(null, "Couldn't reach the database. Check your internet connection and reload this page.", true); });
+      }, function (e) { note("direct", e); showGate(null, "Couldn't reach the database. Check the internet connection and reload. If it keeps happening, send a screenshot of this message." + details(), true); });
   });
 })();
