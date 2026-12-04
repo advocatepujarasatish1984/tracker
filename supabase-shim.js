@@ -202,7 +202,7 @@
       return;
     }
     // No sign-in: everyone who opens the site works with full (owner) access.
-    // Some networks block supabase.co; if the direct connection fails, go through this site's own address instead.
+    // Some networks block supabase.co, so requests go through this site's own address (/sb); direct is only the backup.
     function tryConnect(url, viaSite) {
       var sb = window.supabase.createClient(url, cfg.key, { auth: { persistSession: false, autoRefreshToken: false } });
       return sb.from("docs").select("id").eq("collection", "config").range(0, 0).then(function (r) {
@@ -210,8 +210,13 @@
         return { sb: sb, error: r.error, viaSite: viaSite };
       });
     }
-    tryConnect(cfg.url, false)
-      .catch(function () { return tryConnect(location.origin + "/sb", true); })
+    function within(ms, promise) {
+      return Promise.race([promise, new Promise(function (_, no) { setTimeout(function () { no(new Error("timeout")); }, ms); })]);
+    }
+    // Every computer uses the site's own address first, so all of them behave the same whatever their network allows.
+    within(12000, tryConnect(location.origin + "/sb", true))
+      .then(function (c) { if (c.error) throw c.error; return c; })
+      .catch(function () { return within(12000, tryConnect(cfg.url, false)); })
       .then(function (c) {
         if (c.error) { showGate(null, "The database tables are not ready. Run supabase/schema.sql in Supabase (SQL Editor), then reload this page.", true); return; }
         done({ sb: c.sb, role: "owner", viaSite: c.viaSite });
