@@ -1,10 +1,12 @@
 /* Connects the tracker page to Supabase.
    The page talks to window.claude.use("db" | "user" | "downloads"); this file provides those on a normal
    website: the shared data in the Supabase table "docs", and plain browser downloads.
-   The tracker page itself is the artifact's page, unchanged. There is no sign-in: anyone with the address has full access. */
+   The tracker page itself is the artifact's page, unchanged. There is no sign-in: anyone with the address has full access.
+   Requests are plain fetch calls, so the tracker also works in browsers that block cookies and site storage. */
 (function () {
   "use strict";
-  var done, ready = new Promise(function (r) { done = r; });   // resolves {sb, role} or null
+  var BUILD = "8";
+  var done, ready = new Promise(function (r) { done = r; });   // resolves {rest} or null
   var parts = {};
   window.claude = {
     use: function (name) {
@@ -18,61 +20,52 @@
   /* ---------- settings: Vercel environment variables, served by /api/config ---------- */
   function getConfig() {
     if (window.TRACKER_SUPABASE && window.TRACKER_SUPABASE.url) return Promise.resolve(window.TRACKER_SUPABASE);
-    if (location.protocol === "file:") return Promise.resolve(null);
     return fetch("/api/config", { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (c) { return c && c.url && c.key ? c : null; })
       .catch(function () { return null; });
   }
 
-  /* ---------- sign-in screen ---------- */
-  var gate = null;
-  function showGate(sb, message, signedIn) {
-    if (!gate) {
-      gate = document.createElement("div");
-      gate.style.cssText = "position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--bg,#f3f5f9);color:var(--ink,#111827);overflow:auto";
-      document.body.appendChild(gate);
-    }
-    var box = "width:min(380px,100%);background:var(--surface,#fff);border:1px solid var(--line,#e3e7ee);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:14px";
-    var inp = "background:var(--soft,#f7f8fb);border:1px solid var(--line,#e3e7ee);border-radius:7px;padding:10px 12px;font-size:15px;width:100%;color:inherit";
-    gate.innerHTML =
-      '<form id="gForm" style="' + box + '">' +
-      '<div><div style="font-size:19px;font-weight:700">Adv. Satish Pujara</div><div style="color:var(--muted,#6b7280)">Task Tracker</div></div>' +
-      (signedIn ? "" :
-        '<label>Email<input id="gEmail" type="email" autocomplete="username" required style="' + inp + '"></label>' +
-        '<label>Password<input id="gPass" type="password" autocomplete="current-password" required style="' + inp + '"></label>') +
-      '<div id="gMsg" role="alert" style="color:var(--late,#b91c1c);font-size:13.5px;min-height:1.2em"></div>' +
-      (sb ? '<button class="btn primary" type="submit" style="padding:10px 12px;font-size:15px">' + (signedIn ? "Sign out" : "Sign in") + "</button>" : "") + "</form>";
-    gate.hidden = false;
-    var msg = gate.querySelector("#gMsg"), form = gate.querySelector("#gForm"), btn = form.querySelector("button");
-    msg.textContent = message || "";
-    if (!sb) { form.addEventListener("submit", function (e) { e.preventDefault(); }); return; }
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      btn.disabled = true;
-      if (signedIn) { sb.auth.signOut().then(function () { location.reload(); }); return; }
-      msg.textContent = "";
-      sb.auth.signInWithPassword({ email: gate.querySelector("#gEmail").value.trim(), password: gate.querySelector("#gPass").value })
-        .then(function (r) {
-          if (r.error) { btn.disabled = false; msg.textContent = /invalid/i.test(r.error.message) ? "Wrong email or password." : "Couldn't sign in. Check your connection and try again."; return; }
-          enter(sb);
-        }, function () { btn.disabled = false; msg.textContent = "Couldn't sign in. Check your connection and try again."; });
-    });
+  /* ---------- full-screen message when the database cannot be used ---------- */
+  function showMessage(text) {
+    var gate = document.createElement("div");
+    gate.style.cssText = "position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--bg,#f3f5f9);color:var(--ink,#111827);overflow:auto";
+    var box = document.createElement("div");
+    box.style.cssText = "width:min(420px,100%);background:var(--surface,#fff);border:1px solid var(--line,#e3e7ee);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:12px";
+    var h = document.createElement("div"); h.style.cssText = "font-size:19px;font-weight:700"; h.textContent = "Adv. Satish Pujara";
+    var s = document.createElement("div"); s.style.cssText = "color:var(--muted,#6b7280);margin-top:-10px"; s.textContent = "Task Tracker";
+    var m = document.createElement("div"); m.id = "gMsg"; m.setAttribute("role", "alert"); m.style.cssText = "color:var(--late,#b91c1c);font-size:13.5px;overflow-wrap:anywhere"; m.textContent = text;
+    var b = document.createElement("button"); b.type = "button"; b.className = "btn primary"; b.textContent = "Try again";
+    b.addEventListener("click", function () { location.reload(); });
+    box.appendChild(h); box.appendChild(s); box.appendChild(m); box.appendChild(b); gate.appendChild(box); document.body.appendChild(gate);
   }
-  function enter(sb) {
-    sb.from("members").select("role").maybeSingle().then(function (r) {
-      if (r.error) { showGate(sb, "The database is not set up yet. Run supabase/schema.sql in Supabase, then reload.", true); return; }
-      if (!r.data) { showGate(sb, "This email is not on the tracker's staff list. Ask the owner to add it.", true); return; }
-      if (gate) gate.hidden = true;
-      done({ sb: sb, role: r.data.role });
-    }, function () { showGate(sb, "Couldn't reach the database. Check your connection and reload.", true); });
+
+  /* ---------- one request to the data API ---------- */
+  function makeRest(base, key) {
+    return function (method, query, body, prefer) {
+      var headers = { apikey: key, Authorization: "Bearer " + key, Accept: "application/json" };
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      if (prefer) headers.Prefer = prefer;
+      return fetch(base + "/rest/v1/docs" + query, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" })
+        .then(function (r) {
+          return r.text().then(function (t) {
+            var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { /* not JSON */ }
+            if (r.ok) return j;
+            var err = new Error((j && j.message) || ("HTTP " + r.status + " " + t.slice(0, 80)));
+            err.status = r.status; err.pg = (j && j.code) || ""; throw err;
+          });
+        });
+    };
+  }
+  function within(ms, promise) {
+    return Promise.race([promise, new Promise(function (_, no) { setTimeout(function () { no(new Error("no answer in " + ms / 1000 + "s")); }, ms); })]);
   }
 
   /* ---------- the three things the page asks for ---------- */
   var make = {
-    user: function (ctx) {
+    user: function () {
       var yes = function () { return Promise.resolve(true); };
-      return { isOwner: function () { return Promise.resolve(ctx.role === "owner"); }, can: yes, canEdit: function () { return Promise.resolve(ctx.role === "owner"); } };
+      return { isOwner: yes, can: yes, canEdit: yes };
     },
     downloads: function () {
       return {
@@ -87,25 +80,25 @@
         }
       };
     },
-    db: function (ctx) { return makeDb(ctx.sb, ctx.viaSite); }
+    db: function (ctx) { return makeDb(ctx.rest); }
   };
 
-  function makeDb(sb, viaSite) {
+  function makeDb(rest) {
     var cache = {}, subs = {}, loaded = {}, loading = {}, ver = {};
     function clone(v) { return JSON.parse(JSON.stringify(v)); }
-    function fail(error) {
-      var denied = error && (error.code === "42501" || error.status === 401 || error.status === 403);
-      return { code: denied ? "not_granted" : "unavailable", message: (error && error.message) || "write failed" };
+    function q(v) { return encodeURIComponent(v); }
+    function fail(e) {
+      var denied = e && (e.pg === "42501" || e.status === 401 || e.status === 403);
+      return { code: denied ? "not_granted" : "unavailable", message: (e && e.message) || "request failed" };
     }
     function emit(name) { (subs[name] || []).forEach(function (s) { s.fire(); }); }
     function load(name) {
       if (loading[name]) return loading[name];
       var rows = [], from = 0, v = ver[name] || 0;
       function page() {
-        return sb.from("docs").select("id,data").eq("collection", name).order("id").range(from, from + 999).then(function (r) {
-          if (r.error) throw r.error;
-          rows = rows.concat(r.data);
-          if (r.data.length === 1000) { from += 1000; return page(); }
+        return rest("GET", "?select=id,data&collection=eq." + q(name) + "&order=id.asc&offset=" + from + "&limit=1000").then(function (data) {
+          data = data || []; rows = rows.concat(data);
+          if (data.length === 1000) { from += 1000; return page(); }
         });
       }
       loading[name] = page().then(function () {
@@ -130,13 +123,10 @@
       ver[name] = (ver[name] || 0) + 1;
       if (data === null) delete cache[name][id]; else cache[name][id] = clone(data);
       emit(name);
-      var q = data === null
-        ? sb.from("docs").delete().eq("collection", name).eq("id", id)
-        : sb.from("docs").upsert({ collection: name, id: id, data: data, updated_at: new Date().toISOString() });
-      return q.then(function (r) {
-        ver[name]++;
-        if (r.error) { load(name); throw fail(r.error); }
-      });
+      var req = data === null
+        ? rest("DELETE", "?collection=eq." + q(name) + "&id=eq." + q(id))
+        : rest("POST", "?on_conflict=collection,id", { collection: name, id: id, data: data, updated_at: new Date().toISOString() }, "resolution=merge-duplicates,return=minimal");
+      return req.then(function () { ver[name]++; }, function (e) { ver[name]++; load(name); throw fail(e); });
     }
     function docSnap(name, id) {
       var v = (cache[name] || {})[id];
@@ -174,17 +164,9 @@
       };
     }
 
-    /* other people's changes: live through Supabase Realtime, with a refresh every minute as a safety net */
-    if (!viaSite) try {
-      sb.channel("tracker-docs").on("postgres_changes", { event: "*", schema: "public", table: "docs" }, function (p) {
-        var row = p.eventType === "DELETE" ? p.old : p.new;
-        if (!row || !row.collection || !loaded[row.collection]) return;
-        if (p.eventType === "DELETE") delete cache[row.collection][row.id]; else cache[row.collection][row.id] = row.data;
-        emit(row.collection);
-      }).subscribe();
-    } catch (e) { /* realtime is optional */ }
+    /* other people's changes: checked every 15 seconds, and whenever the tab is opened again */
     function refresh() { if (document.visibilityState !== "hidden") Object.keys(subs).forEach(function (n) { if (loaded[n]) load(n); }); }
-    setInterval(refresh, viaSite ? 15000 : 60000);
+    setInterval(refresh, 15000);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("online", refresh);
 
@@ -195,34 +177,25 @@
   }
 
   /* ---------- start ---------- */
+  if (location.protocol === "file:") { done(null); return; }
   getConfig().then(function (cfg) {
-    if (location.protocol === "file:") { done(null); return; }
-    if (!cfg || !window.supabase || !window.supabase.createClient) {
-      showGate(null, "The database is not connected yet. Add SUPABASE_URL and SUPABASE_ANON_KEY in Vercel (Settings > Environment Variables), redeploy, then reload this page.", true);
+    if (!cfg) {
+      showMessage("The database is not connected yet. Add SUPABASE_URL and SUPABASE_ANON_KEY in Vercel (Settings > Environment Variables), redeploy, then reload this page.");
       return;
     }
-    // No sign-in: everyone who opens the site works with full (owner) access.
-    // Some networks block supabase.co, so requests go through this site's own address (/sb); direct is only the backup.
-    function tryConnect(url, viaSite) {
-      var sb = window.supabase.createClient(url, cfg.key, { auth: { persistSession: false, autoRefreshToken: false } });
-      return sb.from("docs").select("id").eq("collection", "config").range(0, 0).then(function (r) {
-        if (r.error && !r.error.code) throw r.error;                    // could not reach it at all
-        return { sb: sb, error: r.error, viaSite: viaSite };
-      });
-    }
-    function within(ms, promise) {
-      return Promise.race([promise, new Promise(function (_, no) { setTimeout(function () { no(new Error("no answer in " + ms / 1000 + "s")); }, ms); })]);
-    }
-    var BUILD = "7", notes = [];
-    function note(route, e) { notes.push(route + ": " + ((e && e.code) ? e.code + " " : "") + String((e && e.message) || e || "failed").slice(0, 140)); }
+    var notes = [];
+    function note(route, e) { notes.push(route + ": " + (e && e.pg ? e.pg + " " : "") + String((e && e.message) || e || "failed").slice(0, 140)); }
     function details() { return " [Details for support: build " + BUILD + " | " + location.host + " | " + notes.join(" | ") + "]"; }
-    // Every computer uses the site's own address first, so all of them behave the same whatever their network allows.
-    within(12000, tryConnect(location.origin + "/sb", true))
-      .then(function (c) { if (c.error) throw c.error; return c; })
-      .catch(function (e) { note("site route", e); return within(12000, tryConnect(cfg.url, false)); })
-      .then(function (c) {
-        if (c.error) { note("direct", c.error); showGate(null, "The database did not accept the request. Send a screenshot of this message." + details(), true); return; }
-        done({ sb: c.sb, role: "owner", viaSite: c.viaSite });
-      }, function (e) { note("direct", e); showGate(null, "Couldn't reach the database. Check the internet connection and reload. If it keeps happening, send a screenshot of this message." + details(), true); });
+    function tryRoute(base) {
+      var rest = makeRest(base, cfg.key);
+      return within(12000, rest("GET", "?select=id&collection=eq.config&offset=0&limit=1")).then(function () { return rest; });
+    }
+    // Through this site's own address first (works where supabase.co is blocked); straight to Supabase as the backup.
+    tryRoute(location.origin + "/sb")
+      .catch(function (e) { note("site route", e); return tryRoute(cfg.url.replace(/\/+$/, "")); })
+      .then(function (rest) { done({ rest: rest }); }, function (e) {
+        note("direct", e);
+        showMessage("Couldn't open the database. Check the internet connection and try again. If it keeps happening, send a screenshot of this message." + details());
+      });
   });
 })();

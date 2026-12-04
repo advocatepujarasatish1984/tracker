@@ -6,11 +6,11 @@ The firm's task tracker as a website: hosted on Vercel, data in Supabase.
 
 ## Files
 
-- `index.html` – the tracker: the Claude artifact's page byte for byte, plus two `<script>` lines that load Supabase.
+- `index.html` – the tracker: the Claude artifact's page byte for byte, plus one `<script>` line that loads `supabase-shim.js`.
 - `supabase-shim.js` – the link between the page and Supabase.
 - `api/config.js` – gives the page the Supabase URL and public key from Vercel's environment variables.
 - `supabase/schema.sql` – the table and its access rule. Run once in Supabase.
-- `vendor/` – the Supabase browser library.
+- `api/sb.js` – passes database requests through the site, for networks that block supabase.co.
 
 ## One-time setup
 
