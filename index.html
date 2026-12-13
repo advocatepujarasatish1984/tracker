@@ -578,8 +578,8 @@ textarea{resize:vertical;min-height:64px}
         <label>Other party name<input id="lParty" maxlength="120"></label>
         <label>Other party mobile<input id="lPmob" maxlength="15" inputmode="tel"></label>
         <label>Start date<input id="lStart" type="date"></label>
-        <label>Term (months)<input id="lTerm" type="number" min="1" max="1200" step="1" inputmode="numeric"></label>
-        <label>End date<input id="lEnd" type="date"></label>
+        <label>Term<span style="display:flex;gap:6px"><input id="lTermN" type="number" min="1" max="1200" step="1" inputmode="numeric" aria-label="Term" style="flex:1;min-width:0"><select id="lUnit" aria-label="Months or years" style="flex:1;min-width:0"><option value="m">Months</option><option value="y">Years</option></select></span><input id="lTerm" type="hidden"></label>
+        <label>End date (auto, or type your own)<input id="lEnd" type="date"></label>
         <label>Remind before (days)<input id="lRem" type="number" min="1" max="365" step="1" inputmode="numeric"></label>
         <label>Monthly rent (₹)<input id="lRent" type="number" min="0" step="1" inputmode="numeric"></label>
         <label>Deposit (₹)<input id="lDep" type="number" min="0" step="1" inputmode="numeric"></label>
@@ -1246,8 +1246,8 @@ textarea{resize:vertical;min-height:64px}
 
   /* ---------- Client details & lease renewal ---------- */
   var CDF=[["mob","cMob"],["mob2","cMob2"],["mobO","cMobO"],["mobB","cMobB"],["email","cEmail"],["dob","cDob"],["pan","cPan"],["aadh","cAadh"],["addr","cAddr"]];
-  var LSF=[["prop","lProp"],["type","lType"],["role","lRole"],["party","lParty"],["pmob","lPmob"],["start","lStart"],["term","lTerm"],["end","lEnd"],["rem","lRem"],["rent","lRent"],["dep","lDep"]];
-  var LDEF={type:"Residential",role:"owner",term:"11",rem:"30"},renewFrom=null;
+  var LSF=[["prop","lProp"],["type","lType"],["role","lRole"],["party","lParty"],["pmob","lPmob"],["start","lStart"],["term","lTerm"],["unit","lUnit"],["end","lEnd"],["rem","lRem"],["rent","lRent"],["dep","lDep"]];
+  var LDEF={type:"Residential",role:"owner",term:"11",unit:"m",rem:"30"},renewFrom=null;
   function isLease(x){return/lease|leave\s*(&|and)?\s*licen|rent\s*agreement/i.test(x||"")}
   function leaseVis(){var on=$("dWork").value!=="Inquiry"&&(isLease($("dTask").value)||isLease($("dDoc").value));$("lsBox").hidden=!on;partyVis();return on}
   function isParty(x){return isLease(x)||/sale\s*deed/i.test(x||"")}
@@ -1261,13 +1261,15 @@ textarea{resize:vertical;min-height:64px}
   function fillCD(o){CDF.forEach(function(f){$(f[1]).value=(o&&o[f[0]])||""});if(own!==true){$("cPan").value="";$("cAadh").value=""}cdSum();partyVis()}
   function cdSum(){var m=$("cMob").value.trim(),a=$("cAddr").value.trim();$("cdSum").textContent=m||a?[m,a.split("\n")[0]].filter(Boolean).join(" · "):"mobile, address, date of birth…"}
   function fillLS(o){LSF.forEach(function(f){var v=o&&o[f[0]]!=null&&o[f[0]]!==""?o[f[0]]:(LDEF[f[0]]||"");$(f[1]).value=v});
+    var tm=+$("lTerm").value||0;if($("lUnit").value==="y"&&tm%12)$("lUnit").value="m";$("lTermN").value=tm?($("lUnit").value==="y"?tm/12:tm):"";
     var el=$("lEnd");el.dataset.auto=o&&o.start&&o.term&&o.end===addMonths(o.start,+o.term)?o.end:(o&&o.end?"":el.value);lInfo()}
   function readObj(F){var o={};F.forEach(function(f){var v=String($(f[1]).value).trim();if(f[0]==="pan")v=v.toUpperCase();if(v!=="")o[f[0]]=v});return o}
   function lastCD(name){var n=(name||"").trim().toLowerCase();if(!n)return null;var best=null;
     tasks.forEach(function(t){if((t.client||"").trim().toLowerCase()===n&&t.cdet&&Object.keys(t.cdet).length&&(!best||(t.createdAt||0)>(best.createdAt||0)))best=t});return best&&cdOf(best)}
   $("dClient").addEventListener("change",function(){if(CDF.some(function(f){return $(f[1]).value.trim()}))return;var p=lastCD(this.value);if(p){fillCD(p);$("cdBox").open=true;toast("Client details filled from earlier work")}});
   ["cMob","cAddr"].forEach(function(i){$(i).addEventListener("input",cdSum)});
-  ["lStart","lTerm"].forEach(function(i){$(i).addEventListener("input",lCalc)});
+  $("lStart").addEventListener("input",lCalc);
+  ["lTermN","lUnit"].forEach(function(i){$(i).addEventListener("input",function(){var n=+$("lTermN").value||0;$("lTerm").value=n?n*($("lUnit").value==="y"?12:1):"";lCalc()})});
   ["lEnd","lRem"].forEach(function(i){$(i).addEventListener("input",lInfo)});
   $("dTask").addEventListener("input",leaseVis);["dDoc","dWork","dCat"].forEach(function(i){if($(i))$(i).addEventListener("change",function(){setTimeout(leaseVis,0)})});
   function renewOpen(o){
