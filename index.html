@@ -447,8 +447,8 @@ textarea{resize:vertical;min-height:64px}
       <label hidden>Document<select id="dDoc"></select></label>
       <label>Task<input id="dTask" required maxlength="120" list="typeList" placeholder="e.g. Sale Deed"></label>
       <label>Client<input id="dClient" maxlength="120" list="clientList" placeholder="Client or party name"></label>
-      <label>Assign To Staff<input id="dPerson" maxlength="60" list="staffList" placeholder="Choose or type staff name"></label>
-      <label>Verified by Staff<input id="dVerify" maxlength="60" list="staffList" placeholder="Choose or type staff name"></label>
+      <label>Assign To Staff<select id="dPerson"></select></label>
+      <label>Verified by Staff<select id="dVerify"></select></label>
       <label>Status<select id="dStatus"></select></label>
       <label>Due date<input id="dDue" type="date"></label>
       <label>Total fees (₹)<input id="dFee" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
@@ -640,6 +640,7 @@ textarea{resize:vertical;min-height:64px}
     return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.old-a.old});
   }
   function fill(el,first,vals,keep){var cur=keep!=null?keep:el.value;el.innerHTML='<option value="">'+esc(first)+"</option>"+vals.map(function(v){return'<option value="'+esc(v)+'">'+esc(v)+"</option>"}).join("");el.value=vals.indexOf(cur)>=0?cur:""}
+  function staffSel(el,first,cur,skip){var v=staff().filter(function(n){return n!==skip});if(cur&&cur!==skip&&v.indexOf(cur)<0)v.push(cur);fill(el,first,v,cur===skip?"":cur)}
   function opts(vals,cur,lab){return vals.map(function(v){return'<option value="'+esc(v)+'"'+(v===cur?" selected":"")+">"+esc(lab?lab[v]:v)+"</option>"}).join("")}
 
   /* ---------- render ---------- */
@@ -911,7 +912,7 @@ textarea{resize:vertical;min-height:64px}
     $("pAmt").value="";$("pRef").value="";$("pMode").value="";$("pDate").value=ymd(new Date());payMode();
     editing=t||null;$("dlgTitle").textContent=t?"Edit task":"New task";
     $("dStatus").innerHTML=opts(OPEN.concat(CLOSED),t?t.status:"not_started",S);
-    setWCD("d",t?t.work:"",t?t.cat:"",t?t.doc:"");$("dTask").dataset.auto="";$("dTask").value=t?t.task:"";$("dClient").value=t?t.client:"";$("dPerson").value=t?t.person:(who!=null?who:me);$("dVerify").value=t?t.verifier||"":"";
+    setWCD("d",t?t.work:"",t?t.cat:"",t?t.doc:"");$("dTask").dataset.auto="";$("dTask").value=t?t.task:"";$("dClient").value=t?t.client:"";staffSel($("dPerson"),"Unassigned",t?t.person:(who!=null?who:me),"");staffSel($("dVerify"),"Not verified yet",t?t.verifier||"":"",$("dPerson").value);
     $("dDue").value=t?t.due:"";$("dFee").value=t&&t.fee?t.fee:"";$("dHold").value=t?t.hold:"";$("dRemarks").value=t?t.remarks:"";
     renewFrom=null;fillCD(cdOf(t));ooLock($("cdBox"));fillLS(t?t.lease:null);leaseVis();fillST(t?t.stamp:null);$("cdBox").open=!t||!Object.keys(t.cdet||{}).length?!t:false;
     payList();$("dlg").showModal();
@@ -973,6 +974,7 @@ textarea{resize:vertical;min-height:64px}
   document.addEventListener("focusout",function(){if(pending)setTimeout(render,0)});
   ["q","cq","fClient","fRem"].forEach(function(i){$(i).addEventListener("input",render)});
   ["fType","fPerson","fOrder","fStatus","fDue"].forEach(function(i){$(i).addEventListener("change",render)});
+  $("dPerson").addEventListener("change",function(){staffSel($("dVerify"),"Not verified yet",$("dVerify").value,this.value)});
   $("plusBtn").onclick=function(){var r=$("newRow");r.hidden=!r.hidden;if(!r.hidden){$("nPerson").value=me;$("nTask").focus()}};
   $("nSave").onclick=saveNew;
   $("newRow").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();saveNew()}else if(e.key==="Escape"){$("newRow").hidden=true}});
