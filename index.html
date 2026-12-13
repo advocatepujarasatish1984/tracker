@@ -465,6 +465,28 @@ textarea{resize:vertical;min-height:64px}
         <label class="oo">PAN <span class="lock">🔒 owner only</span><input id="cPan" maxlength="10" style="text-transform:uppercase" placeholder="ABCDE1234F"></label>
         <label class="oo">Aadhaar no. <span class="lock">🔒 owner only</span><input id="cAadh" maxlength="14" inputmode="numeric"></label>
         <label class="full">Address<textarea id="cAddr" maxlength="300"></textarea></label>
+        <div class="full cdgrid" id="sdRow" hidden style="font-size:13px">
+          <div>
+            <div style="margin-bottom:4px">Masterfile / Unit Doc (PDF)</div>
+            <input id="smFile" type="file" accept="application/pdf,.pdf" hidden>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button class="btn rw" id="smPick" type="button">Attach PDF</button>
+              <button class="btn" id="smView" type="button" hidden>View PDF</button>
+              <button class="btn rw" id="smDel" type="button" hidden>Remove</button>
+              <span id="smInfo" style="color:var(--muted);overflow-wrap:anywhere">No PDF attached</span>
+            </div>
+          </div>
+          <div>
+            <div style="margin-bottom:4px">Final Sale Deed (PDF)</div>
+            <input id="sfFile" type="file" accept="application/pdf,.pdf" hidden>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button class="btn rw" id="sfPick" type="button">Attach PDF</button>
+              <button class="btn" id="sfView" type="button" hidden>View PDF</button>
+              <button class="btn rw" id="sfDel" type="button" hidden>Remove</button>
+              <span id="sfInfo" style="color:var(--muted);overflow-wrap:anywhere">No PDF attached</span>
+            </div>
+          </div>
+        </div>
         <div class="full cdgrid" id="tfRow" hidden style="font-size:13px">
           <div>
             <div style="margin-bottom:4px">Title form (PDF)</div>
@@ -575,7 +597,7 @@ textarea{resize:vertical;min-height:64px}
   function norm(o,id){
     var st={todo:"not_started",doing:"in_progress",waiting:"on_hold"}[o.status]||o.status;if(!S[st])st="not_started";
     return{id:id,task:o.task||o.matter||o.title||"Task",client:o.client||"",person:o.person||o.assignee||"",verifier:o.verifier||"",status:st,due:o.due||"",
-      work:o.work||"",cat:o.cat||"",doc:o.doc||"",remarks:o.remarks!=null?o.remarks:(o.task?"":[o.title,o.notes].filter(Boolean).join(" · ")),hold:o.hold||"",cdet:o.cdet&&typeof o.cdet==="object"?o.cdet:{},lease:o.lease&&typeof o.lease==="object"?o.lease:null,stamp:o.stamp&&typeof o.stamp==="object"?o.stamp:null,tform:o.tform&&typeof o.tform==="object"&&o.tform.id?o.tform:null,tsearch:o.tsearch&&typeof o.tsearch==="object"&&o.tsearch.id?o.tsearch:null,treport:o.treport&&typeof o.treport==="object"&&o.treport.id?o.treport:null,fee:+o.fee||0,pays:Array.isArray(o.pays)?o.pays.filter(function(p){return p&&+p.amt>0}):[],
+      work:o.work||"",cat:o.cat||"",doc:o.doc||"",remarks:o.remarks!=null?o.remarks:(o.task?"":[o.title,o.notes].filter(Boolean).join(" · ")),hold:o.hold||"",cdet:o.cdet&&typeof o.cdet==="object"?o.cdet:{},lease:o.lease&&typeof o.lease==="object"?o.lease:null,stamp:o.stamp&&typeof o.stamp==="object"?o.stamp:null,tform:o.tform&&typeof o.tform==="object"&&o.tform.id?o.tform:null,smaster:o.smaster&&typeof o.smaster==="object"&&o.smaster.id?o.smaster:null,sfinal:o.sfinal&&typeof o.sfinal==="object"&&o.sfinal.id?o.sfinal:null,tsearch:o.tsearch&&typeof o.tsearch==="object"&&o.tsearch.id?o.tsearch:null,treport:o.treport&&typeof o.treport==="object"&&o.treport.id?o.treport:null,fee:+o.fee||0,pays:Array.isArray(o.pays)?o.pays.filter(function(p){return p&&+p.amt>0}):[],
       createdAt:o.createdAt||0,statusAt:o.statusAt||o.doneAt||o.createdAt||0,doneAt:o.doneAt||0,example:!!o.example};
   }
   function body(t){var b=Object.assign({},t);delete b.id;if(b.cdet&&(b.cdet.pan||b.cdet.aadh)&&own){b.cdet=Object.assign({},b.cdet);delete b.cdet.pan;delete b.cdet.aadh}return b}
@@ -626,7 +648,7 @@ textarea{resize:vertical;min-height:64px}
   }
   function del(t){
     if(own!==true){toast("Only the owner can delete tasks.");return}
-    tasks=tasks.filter(function(x){return x.id!==t.id});pSet("t_"+t.id,null);if(t.tform)tfDrop(t.tform);if(t.tsearch)tfDrop(t.tsearch);if(t.treport)tfDrop(t.treport);
+    tasks=tasks.filter(function(x){return x.id!==t.id});pSet("t_"+t.id,null);if(t.tform)tfDrop(t.tform);if(t.tsearch)tfDrop(t.tsearch);if(t.smaster)tfDrop(t.smaster);if(t.sfinal)tfDrop(t.sfinal);if(t.treport)tfDrop(t.treport);
     if(mode==="db")chain(t.id,function(){return db.collection("tasks").doc(t.id).delete()});else lsSet("t",tasks);
     if(!t.example)log((me||"Someone")+' deleted "'+t.task+'"'+(t.client?" · "+t.client:""));
     render();
@@ -957,10 +979,11 @@ textarea{resize:vertical;min-height:64px}
   $("newBtn").onclick=function(){openDlg(null)};
   $("cancelBtn").onclick=function(){$("dlg").close()};
   /* Title form PDF (Title Search Report): the file is kept in the database in pieces, apart from the task itself */
-  var TFS=[["tf","tform"],["ts","tsearch"],["tr","treport"]],tfCur={},tfNew=[],tfBusy=false,TFMAX=15*1024*1024,TFPART=2400000,filesP=null;
+  var TFS=[["tf","tform","tfRow"],["ts","tsearch","tfRow"],["tr","treport","tfRow"],["sm","smaster","sdRow"],["sf","sfinal","sdRow"]],tfCur={},tfNew=[],tfBusy=false,TFMAX=15*1024*1024,TFPART=2400000,filesP=null;
   function tfStore(){return filesP||(filesP=window.claude&&window.claude.use?window.claude.use("files"):Promise.resolve(null))}
   function tfSize(n){return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
-  function tfVis(){var on=$("dWork").value==="Title Search Report"||TFS.some(function(x){return tfCur[x[0]]});$("tfRow").hidden=!on;
+  function tfVis(){var sd=/sale\s*deed/i,want={tfRow:$("dWork").value==="Title Search Report",sdRow:sd.test($("dTask").value)||sd.test($("dDoc").value)},on=false;
+    Object.keys(want).forEach(function(r){var v=want[r]||TFS.some(function(x){return x[2]===r&&tfCur[x[0]]});$(r).hidden=!v;on=on||v});
     TFS.forEach(function(x){var p=x[0],c=tfCur[p];$(p+"View").hidden=$(p+"Del").hidden=!c||tfBusy;$(p+"Pick").disabled=tfBusy;
       $(p+"Pick").textContent=c?"Replace PDF":"Attach PDF";if(!tfBusy)$(p+"Info").textContent=c?c.name+" · "+tfSize(c.size):"No PDF attached"});return on}
   function tfDrop(f){tfStore().then(function(st){if(st)for(var i=0;i<f.parts;i++)st.del(f.id+"_"+i).catch(function(){})})}
@@ -1173,7 +1196,7 @@ textarea{resize:vertical;min-height:64px}
   function leaseVis(){var on=isLease($("dTask").value)||isLease($("dDoc").value);$("lsBox").hidden=!on;partyVis();return on}
   function isParty(x){return isLease(x)||/sale\s*deed/i.test(x||"")}
   function partyVis(){var on=isParty($("dTask").value)||isParty($("dDoc").value),ex=$("cMobO").value.trim()||$("cMobB").value.trim(),a=$("cMob2").value.trim();
-    $("cMobLbl").textContent=on?"Owner mobile":"Mobile";$("cMobOLbl").hidden=$("cMobBLbl").hidden=!(on||ex);$("cMob2Lbl").hidden=on&&!a}
+    $("cMobLbl").textContent=on?"Owner mobile":"Mobile";$("cMobOLbl").hidden=$("cMobBLbl").hidden=!(on||ex);$("cMob2Lbl").hidden=on&&!a;if(TFS)tfVis()}
   function addMonths(d,m){var p=d.split("-").map(Number),x=new Date(p[0],p[1]-1+m,p[2]);x.setDate(x.getDate()-1);return ymd(x)}
   function addDays(d,n){var p=d.split("-").map(Number);return ymd(new Date(p[0],p[1]-1,p[2]+n))}
   function lInfo(){var e=$("lEnd").value,r=+$("lRem").value||30;
