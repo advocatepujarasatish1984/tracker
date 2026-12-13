@@ -468,6 +468,7 @@ textarea{resize:vertical;min-height:64px}
         <label>Next follow-up date<input id="iqNext" type="date"></label>
       </div>
       <div id="iqInfo" style="font-size:12.5px;color:var(--muted);margin-top:8px"></div>
+      <div id="iqConvRow" hidden style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn primary rw" id="iqConv" type="button">Converted → start work</button><span style="font-size:12.5px;color:var(--muted)">Marks this inquiry Done and opens a new task with the customer name and contact details filled in. Just select the Work.</span></div>
     </div>
     <details class="paybox" id="cdBox">
       <summary>Client personal details <span id="cdSum">mobile, address, date of birth…</span></summary>
@@ -1175,9 +1176,15 @@ textarea{resize:vertical;min-height:64px}
   var IQF=[["mob","iqMob"],["date","iqDate"],["why","iqWhy"],["from","iqFrom"],["src","iqSrc"],["ref","iqRef"],["ask","iqAsk"],["rate","iqRate"],["st","iqSt"],["next","iqNext"]];
   var IQMAP={"Follow-up":"in_progress","Hold":"on_hold","Done":"done","Cancelled":"no_bill"};
   function iqVis(){var on=$("dWork").value==="Inquiry";$("iqBox").hidden=!on;$("iqRefLbl").hidden=$("iqSrc").value!=="Contact person"&&!$("iqRef").value.trim();
-    if(on){var st=$("iqSt").value;$("iqInfo").textContent=st==="Follow-up"?"Shows in open work until it is Done or Cancelled."+($("iqNext").value?" Next follow-up is set as the due date.":""):st==="Hold"?"Kept in open work as On Hold.":st==="Done"?"Moves to finished work as Done.":"Moves to finished work as Not to Bill."}return on}
+    $("iqConvRow").hidden=!(on&&editing&&editing.inq);if(on){var st=$("iqSt").value;$("iqInfo").textContent=st==="Follow-up"?"Shows in open work until it is Done or Cancelled."+($("iqNext").value?" Next follow-up is set as the due date.":""):st==="Hold"?"Kept in open work as On Hold.":st==="Done"?"Moves to finished work as Done.":"Moves to finished work as Not to Bill."}return on}
   function iqSync(){if($("dWork").value!=="Inquiry")return;$("dStatus").value=IQMAP[$("iqSt").value]||"in_progress";if($("iqNext").value)$("dDue").value=$("iqNext").value}
   function fillIQ(o){IQF.forEach(function(f){$(f[1]).value=(o&&o[f[0]])||""});if(!$("iqSt").value)$("iqSt").value="Follow-up";if(!o)$("iqDate").value=ymd(new Date());iqVis()}
+  $("iqConv").onclick=function(){var o=editing;if(!o||!o.inq)return;var q=readObj(IQF),cd=readObj(CDF),name=$("dClient").value.trim()||o.client,who=$("dPerson").value;
+    q.st="Done";if(q.mob&&!cd.mob)cd.mob=q.mob;
+    var d=Object.assign({},o,{client:name,person:who,inq:q,cdet:Object.assign({},cdOf(o)||{},cd),status:"done",statusAt:Date.now(),doneAt:o.doneAt||Date.now()});
+    $("dlg").close();put(d,"converted inquiry of "+(name||"customer")+" to work");
+    openDlg(null,false,who);$("dClient").value=name;fillCD(cd);$("cdBox").open=true;if(q.rate)$("dFee").value=q.rate;$("dRemarks").value=q.why?"From inquiry: "+q.why:"";
+    toast("Inquiry marked Done. Select the Work for the new task.");$("dWork").focus()};
   ["iqSt","iqNext"].forEach(function(i){$(i).addEventListener("change",function(){iqSync();iqVis()})});
   $("iqSrc").addEventListener("change",iqVis);
   $("dWork").addEventListener("change",function(){iqVis();iqSync()});
