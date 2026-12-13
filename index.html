@@ -1021,7 +1021,7 @@ textarea{resize:vertical;min-height:64px}
   var TFS=[["tf","tform","tfRow"],["ts","tsearch","tfRow"],["tr","treport","tfRow"],["sm","smaster","sdRow"],["sf","sfinal","sdRow"],["pp","panpdf","idRow"],["ap","aadhpdf","idRow"]],tfCur={},tfNew=[],tfBusy=false,TFMAX=15*1024*1024,TFPART=2400000,filesP=null;
   function tfStore(){return filesP||(filesP=window.claude&&window.claude.use?window.claude.use("files"):Promise.resolve(null))}
   function tfSize(n){return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
-  function tfVis(){var sd=/sale\s*deed/i,want={idRow:$("dWork").value!=="Inquiry",tfRow:$("dWork").value==="Title Search Report",sdRow:sd.test($("dTask").value)||sd.test($("dDoc").value)},on=false;
+  function tfVis(){var sd=/sale\s*deed/i,want={idRow:$("dWork").value!=="Inquiry",tfRow:$("dWork").value==="Title Search Report",sdRow:$("dWork").value!=="Inquiry"&&(sd.test($("dTask").value)||sd.test($("dDoc").value))},on=false;
     Object.keys(want).forEach(function(r){var v=want[r]||TFS.some(function(x){return x[2]===r&&tfCur[x[0]]});$(r).hidden=!v;on=on||v});
     TFS.forEach(function(x){var p=x[0],c=tfCur[p];$(p+"View").hidden=$(p+"Del").hidden=!c||tfBusy;$(p+"Pick").disabled=tfBusy;
       $(p+"Pick").textContent=c?"Replace PDF":"Attach PDF";if(!tfBusy)$(p+"Info").textContent=c?c.name+" · "+tfSize(c.size):"No PDF attached"});return on}
@@ -1249,9 +1249,9 @@ textarea{resize:vertical;min-height:64px}
   var LSF=[["prop","lProp"],["type","lType"],["role","lRole"],["party","lParty"],["pmob","lPmob"],["start","lStart"],["term","lTerm"],["end","lEnd"],["rem","lRem"],["rent","lRent"],["dep","lDep"]];
   var LDEF={type:"Residential",role:"owner",term:"11",rem:"30"},renewFrom=null;
   function isLease(x){return/lease|leave\s*(&|and)?\s*licen|rent\s*agreement/i.test(x||"")}
-  function leaseVis(){var on=isLease($("dTask").value)||isLease($("dDoc").value);$("lsBox").hidden=!on;partyVis();return on}
+  function leaseVis(){var on=$("dWork").value!=="Inquiry"&&(isLease($("dTask").value)||isLease($("dDoc").value));$("lsBox").hidden=!on;partyVis();return on}
   function isParty(x){return isLease(x)||/sale\s*deed/i.test(x||"")}
-  function partyVis(){var on=isParty($("dTask").value)||isParty($("dDoc").value),ex=$("cMobO").value.trim()||$("cMobB").value.trim(),a=$("cMob2").value.trim();
+  function partyVis(){var on=$("dWork").value!=="Inquiry"&&(isParty($("dTask").value)||isParty($("dDoc").value)),ex=$("cMobO").value.trim()||$("cMobB").value.trim(),a=$("cMob2").value.trim();
     $("cMobLbl").textContent=on?"Owner mobile":"Mobile";$("cMobOLbl").hidden=$("cMobBLbl").hidden=!(on||ex);$("cMob2Lbl").hidden=(on&&!a)||$("dWork").value==="Inquiry";if(TFS)tfVis()}
   function addMonths(d,m){var p=d.split("-").map(Number),x=new Date(p[0],p[1]-1+m,p[2]);x.setDate(x.getDate()-1);return ymd(x)}
   function addDays(d,n){var p=d.split("-").map(Number);return ymd(new Date(p[0],p[1]-1,p[2]+n))}
@@ -1559,6 +1559,7 @@ textarea{resize:vertical;min-height:64px}
     "Criminal Case":["Regular Bail","Anticipatory Bail","Private Complaint","FIR / Police Complaint","Cheque Bounce (Sec 138 NI Act)","Criminal Trial / Sessions Case","Quashing Petition","Criminal Revision","Criminal Appeal","Maintenance (Sec 125 CrPC / 144 BNSS)","Domestic Violence (DV Act)","Other"],
     "Matrimonial Case":["Divorce by Mutual Consent","Contested Divorce","Restitution of Conjugal Rights","Judicial Separation","Child Custody","Maintenance","Domestic Violence","Annulment of Marriage","Marriage Registration","Other"],
     "Civil Case":["Recovery Suit","Injunction Suit","Declaration Suit","Specific Performance Suit","Partition Suit","Eviction Suit","Probate / Letter of Administration","Succession Certificate","Execution Petition","Civil Appeal","Consumer Complaint","Other"],
+    "Inquiry":["Sale Deed","Legal Notice","Leave and License","Affidavit","Family Matter","Civil Matter","Criminal Matter","Other"],
     "Notary Work":["Affidavit","Attestation of Documents","True Copy Attestation","Notarised Agreement","Leave and License Agreement","Lease Deed","Power of Attorney","Indemnity Bond","Declaration","Other"],
     "Other Work":["Legal Notice","Reply to Legal Notice","Legal Opinion","Drafting","Consultation","Other"],
     "Non Registration Work":["Affidavit","Rent Agreement","Declaration","Consent","Bond","Indemnity Bond","Undertaking","No Objection Certificate (NOC)","Power of Attorney (Notarised)","Partnership Deed","Public Notice","Legal Notice","Other"]
@@ -1568,7 +1569,7 @@ textarea{resize:vertical;min-height:64px}
     var w=$(p+"Work"),c=$(p+"Cat"),d=$(p+"Doc"),rev=w.value==="Revenue Work";
     if(!rev)c.value="";box(p+"Cat",rev);
     var key=rev?c.value:w.value,list=DOCS[key];
-    var nm=rev?"Document":{"Revenue Case":"Case type","Criminal Case":"Case type","Matrimonial Case":"Case type","Civil Case":"Case type","Notary Work":"Notary document","Other Work":"Work type"}[key]||"Type";
+    var nm=rev?"Document":{"Revenue Case":"Case type","Criminal Case":"Case type","Matrimonial Case":"Case type","Civil Case":"Case type","Notary Work":"Notary document","Other Work":"Work type","Inquiry":"Inquiry for"}[key]||"Type";
     var lab=d.closest("label");if(lab)lab.firstChild.nodeValue=nm;d.setAttribute("aria-label",nm);
     if(!list){d.innerHTML="";d.dataset.for=""}
     else if(d.dataset.for!==key){d.innerHTML='<option value="">Select '+nm.toLowerCase()+'</option>'+list.map(function(o){return"<option>"+esc(o)+"</option>"}).join("");d.dataset.for=key}
