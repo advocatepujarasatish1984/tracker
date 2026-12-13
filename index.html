@@ -1070,13 +1070,15 @@ textarea{resize:vertical;min-height:64px}
   $("meSel").addEventListener("change",function(){me=this.value;try{localStorage.setItem(LS+"me",me)}catch(e){}render()});
   document.querySelector("main").addEventListener("click",function(e){
     if(e.target.closest("[data-new]")){openDlg(null);return}
-    var x=e.target.closest("[data-sinfo],[data-renew],[data-norenew],[data-who],[data-who-go],[data-assign],[data-glance],[data-glance-go],[data-view],[data-person],[data-go],[data-edit],[data-client],[data-stat],[data-act],[data-rm],#clearEg");if(!x)return;
+    var x=e.target.closest("[data-sinfo],[data-renew],[data-norenew],[data-delrem],[data-who],[data-who-go],[data-assign],[data-glance],[data-glance-go],[data-view],[data-person],[data-go],[data-edit],[data-client],[data-stat],[data-act],[data-rm],#clearEg");if(!x)return;
     if(x.dataset.sinfo){sOpen(x.dataset.sinfo);return}
     if(x.id==="clearEg"){tasks.filter(function(t){return t.example}).forEach(del);toast("Examples removed");return}
     if(x.dataset.go){go(x.dataset.go);return}
     if(x.dataset.edit){var t0=find(x.dataset.edit);if(t0)openDlg(t0);return}
     if(x.dataset.person!=null){$("fPerson").value=x.dataset.person;render();return}
     if(x.dataset.renew){var rt=find(x.dataset.renew);if(rt)renewOpen(rt);return}
+    if(x.dataset.delrem){var dt=find(x.dataset.delrem);if(!dt)return;if(!x.classList.contains("armed")){x.classList.add("armed");x.textContent="Sure? Tap again";return}
+      var dn=Object.assign({},dt);dn.lease=Object.assign({},dt.lease,{closed:"deleted"});put(dn,"deleted renewal reminder for "+(dt.client||dt.task));toast("Reminder deleted. The task is kept.");return}
     if(x.dataset.norenew){var nt=find(x.dataset.norenew);if(!nt)return;if(!x.classList.contains("armed")){x.classList.add("armed");x.textContent="Sure? Tap again";return}
       var nn=Object.assign({},nt);nn.lease=Object.assign({},nt.lease,{closed:"not renewed"});put(nn,"closed renewal reminder for "+(nt.client||nt.task)+" (not renewed)");toast("Reminder closed");return}
     if(x.dataset.who!=null){wSel=wSel===x.dataset.who?null:x.dataset.who;render();return}
@@ -1289,7 +1291,7 @@ textarea{resize:vertical;min-height:64px}
       var msg="Namaste "+(t.client||"")+", your "+t.task+(l.prop?" for "+l.prop.split("\n")[0]:"")+" ends on "+fmtLong(l.end)+". Please contact the office of Adv. Satish H. Pujara (Office Mob: "+FIRM.off+") to renew it.";
       return'<div class="rnw"><span class="age '+(n<0?"r":n<=7?"r":n<=(+l.rem||30)?"a":"g")+'">'+(n<0?"Expired "+(-n)+"d ago":n===0?"Ends today":n+"d left")+'</span><span class="nm"><b>'+esc(t.client||"—")+"</b> · "+esc(t.task)+"<small>"+esc((l.prop||"").split("\n")[0]||"Property not entered")+" · ends "+fmtLong(l.end)+(l.rent?" · rent "+inr(+l.rent):"")+"</small>"+ppl+"</span>"+
         '<span class="ra">'+(wa?'<a class="btn small" href="https://wa.me/'+wa+"?text="+encodeURIComponent(msg)+'" target="_blank" rel="noopener">WhatsApp reminder</a>':"")+
-        '<button type="button" class="btn small primary rw" data-renew="'+esc(t.id)+'">Renew</button><button type="button" class="btn small rw" data-norenew="'+esc(t.id)+'">Not renewing</button><button type="button" class="btn small" data-edit="'+esc(t.id)+'">Open</button></span></div>'};
+        '<button type="button" class="btn small primary rw" data-renew="'+esc(t.id)+'">Renew</button><button type="button" class="btn small rw" data-norenew="'+esc(t.id)+'">Not renewing</button><button type="button" class="btn small" data-edit="'+esc(t.id)+'">Open</button><button type="button" class="btn small rw" data-delrem="'+esc(t.id)+'" style="color:var(--late,#b91c1c)">Delete</button></span></div>'};
     return'<div class="eyebrow">Renewal reminders</div><div class="card'+(due.length?" alert":"")+'"><h2>Agreement renewals <small>'+ls.length+" active lease / leave &amp; license agreement"+(ls.length===1?"":"s")+'</small><span class="big">'+due.length+" to follow up</span></h2>"+
       (due.length?"":'<div class="added" style="margin-top:8px">Nothing due right now. Coming up next:</div>')+'<div class="list">'+show.map(row).join("")+"</div></div>";
   }
