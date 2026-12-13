@@ -17,3 +17,8 @@ The firm's task tracker as a website: hosted on Vercel, data in Supabase.
 1. **Supabase → SQL Editor**: paste `supabase/schema.sql` and run it.
 2. **Vercel → Project → Settings → Environment Variables**: a variable ending in `SUPABASE_URL` and one ending in
    `SUPABASE_ANON_KEY` must exist (the Supabase–Vercel integration adds them). Redeploy after adding them.
+
+## Publishing
+
+Changes are pushed to the `main` branch. If Vercel's production branch is `main`, each push goes live on its own;
+otherwise promote the newest build in Vercel (Deployments → ⋯ → Promote to Production).
