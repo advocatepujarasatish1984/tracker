@@ -308,7 +308,7 @@ textarea{resize:vertical;min-height:64px}
         <td><select id="fDue" aria-label="Filter by due date"><option value="">All</option><option value="late">Overdue</option><option value="week">Next 7 days</option><option value="none">No due date</option></select></td>
         <td><input type="search" id="fRem" placeholder="Search remarks…" aria-label="Search remarks"></td><td></td></tr>
       <tr class="newrow rw" id="newRow" hidden><td class="n">new</td>
-        <td><select id="nWork" aria-label="Work" style="margin-bottom:4px"><option value="">Select work</option><option>Revenue Work</option><option>Revenue Case</option><option>Criminal Case</option><option>Matrimonial Case</option><option>Civil Case</option><option>Notary Work</option><option>Other Work</option></select><select id="nCat" aria-label="Revenue type" style="margin-bottom:4px" hidden></select><select id="nDoc" aria-label="Document" style="margin-bottom:4px" hidden></select><input id="nTask" list="typeList" maxlength="120" placeholder="Task, e.g. Sale Deed" aria-label="New task"></td>
+        <td><select id="nWork" aria-label="Work" style="margin-bottom:4px"><option value="">Select work</option><option>Revenue Work</option><option>Revenue Case</option><option>Criminal Case</option><option>Matrimonial Case</option><option>Civil Case</option><option>Notary Work</option><option>Title Search Report</option><option>Other Work</option></select><select id="nCat" aria-label="Revenue type" style="margin-bottom:4px" hidden></select><select id="nDoc" aria-label="Document" style="margin-bottom:4px" hidden></select><input id="nTask" list="typeList" maxlength="120" placeholder="Task, e.g. Sale Deed" aria-label="New task"></td>
         <td><input id="nClient" list="clientList" maxlength="120" placeholder="Client" aria-label="Client"></td>
         <td><select id="nPerson" aria-label="Assign To Staff"></select></td>
         <td><select id="nStatus" aria-label="Status"></select></td>
@@ -442,7 +442,7 @@ textarea{resize:vertical;min-height:64px}
   <form id="form" method="dialog">
     <h2 id="dlgTitle">New task</h2>
     <div class="grid2">
-      <label>Work<select id="dWork"><option value="">Select work</option><option>Revenue Work</option><option>Revenue Case</option><option>Criminal Case</option><option>Matrimonial Case</option><option>Civil Case</option><option>Notary Work</option><option>Other Work</option></select></label>
+      <label>Work<select id="dWork"><option value="">Select work</option><option>Revenue Work</option><option>Revenue Case</option><option>Criminal Case</option><option>Matrimonial Case</option><option>Civil Case</option><option>Notary Work</option><option>Title Search Report</option><option>Other Work</option></select></label>
       <label hidden>Revenue type<select id="dCat"></select></label>
       <label hidden>Document<select id="dDoc"></select></label>
       <label>Task<input id="dTask" required maxlength="120" list="typeList" placeholder="e.g. Sale Deed"></label>
@@ -1408,7 +1408,7 @@ textarea{resize:vertical;min-height:64px}
     "Civil Case":["Recovery Suit","Injunction Suit","Declaration Suit","Specific Performance Suit","Partition Suit","Eviction Suit","Probate / Letter of Administration","Succession Certificate","Execution Petition","Civil Appeal","Consumer Complaint","Other"],
     "Notary Work":["Affidavit","Attestation of Documents","True Copy Attestation","Notarised Agreement","Power of Attorney","Indemnity Bond","Declaration","Other"],
     "Other Work":["Legal Notice","Reply to Legal Notice","Legal Opinion","Title Search Report","Drafting","Consultation","Other"],
-    "Non Registration Work":["Affidavit","Rent Agreement","Declaration","Consent","Bond","Indemnity Bond","Undertaking","No Objection Certificate (NOC)","Power of Attorney (Notarised)","Partnership Deed","Public Notice","Title Search Report","Legal Notice","Other"]
+    "Non Registration Work":["Affidavit","Rent Agreement","Declaration","Consent","Bond","Indemnity Bond","Undertaking","No Objection Certificate (NOC)","Power of Attorney (Notarised)","Partnership Deed","Public Notice","Legal Notice","Other"]
   };
   function box(id,show){var el=$(id),l=el.closest("label")||el;l.hidden=!show}
   function wcd(p){
@@ -1426,7 +1426,8 @@ textarea{resize:vertical;min-height:64px}
   ["d","n"].forEach(function(p){
     $(p+"Cat").innerHTML='<option value="">Select type</option><option>Registration Work</option><option>Non Registration Work</option>';
     function unfill(){var ti=$(p+"Task");if(ti.dataset.auto&&ti.value===ti.dataset.auto){ti.value="";ti.dataset.auto=""}}
-    $(p+"Work").addEventListener("change",function(){unfill();wcd(p)});
+    $(p+"Work").addEventListener("change",function(){unfill();wcd(p);
+      var ti=$(p+"Task");if(this.value==="Title Search Report"&&!ti.value){ti.value=this.value;ti.dataset.auto=this.value}});
     $(p+"Cat").addEventListener("change",function(){unfill();wcd(p)});
     $(p+"Doc").addEventListener("change",function(){
       var v=this.value,ti=$(p+"Task");if(!v||v==="Other")return;
