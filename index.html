@@ -308,7 +308,7 @@ textarea{resize:vertical;min-height:64px}
         <td><select id="fDue" aria-label="Filter by due date"><option value="">All</option><option value="late">Overdue</option><option value="week">Next 7 days</option><option value="none">No due date</option></select></td>
         <td><input type="search" id="fRem" placeholder="Search remarks…" aria-label="Search remarks"></td><td></td></tr>
       <tr class="newrow rw" id="newRow" hidden><td class="n">new</td>
-        <td><select id="nWork" aria-label="Work" style="margin-bottom:4px"><option value="">Select work</option><option>Revenue Work</option><option>Revenue Case</option><option>Criminal Case</option><option>Matrimonial Case</option><option>Civil Case</option><option>Notary Work</option><option>Title Search Report</option><option>Other Work</option></select><select id="nCat" aria-label="Revenue type" style="margin-bottom:4px" hidden></select><select id="nDoc" aria-label="Document" style="margin-bottom:4px" hidden></select><input id="nTask" list="typeList" maxlength="120" placeholder="Task, e.g. Sale Deed" aria-label="New task"></td>
+        <td><select id="nWork" aria-label="Work" style="margin-bottom:4px"><option value="">Select work</option><option>Revenue Work</option><option>Revenue Case</option><option>Criminal Case</option><option>Matrimonial Case</option><option>Civil Case</option><option>Notary Work</option><option>Title Search Report</option><option>Inquiry</option><option>Other Work</option></select><select id="nCat" aria-label="Revenue type" style="margin-bottom:4px" hidden></select><select id="nDoc" aria-label="Document" style="margin-bottom:4px" hidden></select><input id="nTask" list="typeList" maxlength="120" placeholder="Task, e.g. Sale Deed" aria-label="New task"></td>
         <td><input id="nClient" list="clientList" maxlength="120" placeholder="Client" aria-label="Client"></td>
         <td><select id="nPerson" aria-label="Assign To Staff"></select></td>
         <td><select id="nStatus" aria-label="Status"></select></td>
@@ -442,7 +442,7 @@ textarea{resize:vertical;min-height:64px}
   <form id="form" method="dialog">
     <h2 id="dlgTitle">New task</h2>
     <div class="grid2">
-      <label>Work<select id="dWork"><option value="">Select work</option><option>Revenue Work</option><option>Revenue Case</option><option>Criminal Case</option><option>Matrimonial Case</option><option>Civil Case</option><option>Notary Work</option><option>Title Search Report</option><option>Other Work</option></select></label>
+      <label>Work<select id="dWork"><option value="">Select work</option><option>Revenue Work</option><option>Revenue Case</option><option>Criminal Case</option><option>Matrimonial Case</option><option>Civil Case</option><option>Notary Work</option><option>Title Search Report</option><option>Inquiry</option><option>Other Work</option></select></label>
       <label hidden>Revenue type<select id="dCat"></select></label>
       <label hidden>Document<select id="dDoc"></select></label>
       <label>Task<input id="dTask" required maxlength="120" list="typeList" placeholder="e.g. Sale Deed"></label>
@@ -452,6 +452,22 @@ textarea{resize:vertical;min-height:64px}
       <label>Status<select id="dStatus"></select></label>
       <label>Due date<input id="dDue" type="date"></label>
       <label>Total fees (₹)<input id="dFee" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+    </div>
+    <div class="paybox" id="iqBox" hidden>
+      <div class="payhead">Inquiry details <span>customer name goes in Client, staff in Assign To Staff</span></div>
+      <div class="cdgrid">
+        <label>Contact number<input id="iqMob" maxlength="15" inputmode="tel" placeholder="10-digit mobile"></label>
+        <label>Inquiry date<input id="iqDate" type="date"></label>
+        <label class="full">Reason / work for inquiry<textarea id="iqWhy" maxlength="400" placeholder="e.g. wants a sale deed for a flat in Bopal"></textarea></label>
+        <label>Inquiry from<select id="iqFrom"><option value="">Select</option><option>Call</option><option>Message</option><option>Visit</option></select></label>
+        <label>Source for contact<select id="iqSrc"><option value="">Select</option><option>Online</option><option>Contact person</option><option>Walk-in</option></select></label>
+        <label id="iqRefLbl" hidden class="full">Contact person / reference name<input id="iqRef" maxlength="80" placeholder="Who referred this customer"></label>
+        <label>Rate asked for work<input id="iqAsk" maxlength="80" placeholder="What the customer asked about fees"></label>
+        <label>Rate quoted (₹)<input id="iqRate" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        <label>Inquiry status<select id="iqSt"><option>Follow-up</option><option>Hold</option><option>Done</option><option>Cancelled</option></select></label>
+        <label>Next follow-up date<input id="iqNext" type="date"></label>
+      </div>
+      <div id="iqInfo" style="font-size:12.5px;color:var(--muted);margin-top:8px"></div>
     </div>
     <details class="paybox" id="cdBox">
       <summary>Client personal details <span id="cdSum">mobile, address, date of birth…</span></summary>
@@ -619,7 +635,7 @@ textarea{resize:vertical;min-height:64px}
   function norm(o,id){
     var st={todo:"not_started",doing:"in_progress",waiting:"on_hold"}[o.status]||o.status;if(!S[st])st="not_started";
     return{id:id,task:o.task||o.matter||o.title||"Task",client:o.client||"",person:o.person||o.assignee||"",verifier:o.verifier||"",status:st,due:o.due||"",
-      work:o.work||"",cat:o.cat||"",doc:o.doc||"",remarks:o.remarks!=null?o.remarks:(o.task?"":[o.title,o.notes].filter(Boolean).join(" · ")),hold:o.hold||"",cdet:o.cdet&&typeof o.cdet==="object"?o.cdet:{},lease:o.lease&&typeof o.lease==="object"?o.lease:null,stamp:o.stamp&&typeof o.stamp==="object"?o.stamp:null,tform:o.tform&&typeof o.tform==="object"&&o.tform.id?o.tform:null,panpdf:o.panpdf&&typeof o.panpdf==="object"&&o.panpdf.id?o.panpdf:null,aadhpdf:o.aadhpdf&&typeof o.aadhpdf==="object"&&o.aadhpdf.id?o.aadhpdf:null,smaster:o.smaster&&typeof o.smaster==="object"&&o.smaster.id?o.smaster:null,sfinal:o.sfinal&&typeof o.sfinal==="object"&&o.sfinal.id?o.sfinal:null,tsearch:o.tsearch&&typeof o.tsearch==="object"&&o.tsearch.id?o.tsearch:null,treport:o.treport&&typeof o.treport==="object"&&o.treport.id?o.treport:null,fee:+o.fee||0,pays:Array.isArray(o.pays)?o.pays.filter(function(p){return p&&+p.amt>0}):[],
+      work:o.work||"",cat:o.cat||"",doc:o.doc||"",remarks:o.remarks!=null?o.remarks:(o.task?"":[o.title,o.notes].filter(Boolean).join(" · ")),hold:o.hold||"",cdet:o.cdet&&typeof o.cdet==="object"?o.cdet:{},lease:o.lease&&typeof o.lease==="object"?o.lease:null,stamp:o.stamp&&typeof o.stamp==="object"?o.stamp:null,tform:o.tform&&typeof o.tform==="object"&&o.tform.id?o.tform:null,inq:o.inq&&typeof o.inq==="object"?o.inq:null,panpdf:o.panpdf&&typeof o.panpdf==="object"&&o.panpdf.id?o.panpdf:null,aadhpdf:o.aadhpdf&&typeof o.aadhpdf==="object"&&o.aadhpdf.id?o.aadhpdf:null,smaster:o.smaster&&typeof o.smaster==="object"&&o.smaster.id?o.smaster:null,sfinal:o.sfinal&&typeof o.sfinal==="object"&&o.sfinal.id?o.sfinal:null,tsearch:o.tsearch&&typeof o.tsearch==="object"&&o.tsearch.id?o.tsearch:null,treport:o.treport&&typeof o.treport==="object"&&o.treport.id?o.treport:null,fee:+o.fee||0,pays:Array.isArray(o.pays)?o.pays.filter(function(p){return p&&+p.amt>0}):[],
       createdAt:o.createdAt||0,statusAt:o.statusAt||o.doneAt||o.createdAt||0,doneAt:o.doneAt||0,example:!!o.example};
   }
   function body(t){var b=Object.assign({},t);delete b.id;if(b.cdet&&(b.cdet.pan||b.cdet.aadh)&&own){b.cdet=Object.assign({},b.cdet);delete b.cdet.pan;delete b.cdet.aadh}return b}
@@ -852,7 +868,7 @@ textarea{resize:vertical;min-height:64px}
       if(fd==="late"&&!(t.due&&t.due<td))return false;
       if(fd==="week"&&!(t.due&&t.due>=td&&t.due<=wk))return false;
       if(fd==="none"&&t.due)return false;
-      if(q&&(t.work+" "+t.cat+" "+t.task+" "+t.client+" "+t.remarks+" "+t.hold+" "+t.person+" "+(t.verifier||"")+(t.stamp?" "+(t.stamp.no||"")+" "+(t.stamp.reg||""):"")).toLowerCase().indexOf(q)<0)return false;
+      if(q&&(t.work+" "+t.cat+" "+t.task+" "+t.client+" "+t.remarks+" "+t.hold+" "+t.person+" "+(t.verifier||"")+" "+(t.inq?[t.inq.mob,t.inq.why,t.inq.from,t.inq.src,t.inq.ref,t.inq.st].join(" "):"")+(t.stamp?" "+(t.stamp.no||"")+" "+(t.stamp.reg||""):"")).toLowerCase().indexOf(q)<0)return false;
       return true;
     }).sort(function(a,b){
       if(ord==="std"&&F.view!=="open"&&isOpen(a)!==isOpen(b))return isOpen(a)?-1:1;
@@ -866,7 +882,7 @@ textarea{resize:vertical;min-height:64px}
     if(!list.length){$("tBody").innerHTML='<tr><td colspan="8" class="empty">'+(tasks.length?"No tasks match this view. Use Clear to reset the filters.":"No tasks yet. Press + beside Task to fill in the first one.")+"</td></tr>";return}
     $("tBody").innerHTML=list.map(function(t,i){
       var due=!isOpen(t)?'<span class="fin">✓ finished '+fmtT(t.doneAt||t.statusAt||Date.now())+"</span>":t.due?'<span class="due'+(isOpen(t)&&t.due<td?" late":"")+'">'+fmtD(t.due)+(isOpen(t)&&t.due<td?" · late":"")+"</span>":'<span class="added">added '+fmtT(t.createdAt||Date.now())+"</span>";
-      return'<tr data-id="'+esc(t.id)+'"><td class="n">'+(i+1)+'</td><td>'+(t.work?'<small class="wk">'+esc(t.work+(t.cat?" · "+t.cat:""))+"</small>":"")+'<button type="button" class="tk" data-act="edit">'+esc(t.task)+"</button>"+(t.stamp&&(t.stamp.amt||t.stamp.no||t.stamp.reg)?'<small class="wk">Stamp'+(t.stamp.amt?" "+inr(+t.stamp.amt):"")+(t.stamp.no?" · Stamp Regi. No. "+esc(t.stamp.no):"")+(t.stamp.reg?" · Notary Sr. No. "+esc(t.stamp.reg):"")+"</small>":"")+(t.example?'<span class="tag">Example</span>':"")+(dueOf(t)>0&&paid(t)>0?'<span class="duebadge">'+inr(dueOf(t))+" due</span>":"")+"</td>"+
+      return'<tr data-id="'+esc(t.id)+'"><td class="n">'+(i+1)+'</td><td>'+(t.work?'<small class="wk">'+esc(t.work+(t.cat?" · "+t.cat:""))+"</small>":"")+'<button type="button" class="tk" data-act="edit">'+esc(t.task)+"</button>"+(t.stamp&&(t.stamp.amt||t.stamp.no||t.stamp.reg)?'<small class="wk">Stamp'+(t.stamp.amt?" "+inr(+t.stamp.amt):"")+(t.stamp.no?" · Stamp Regi. No. "+esc(t.stamp.no):"")+(t.stamp.reg?" · Notary Sr. No. "+esc(t.stamp.reg):"")+"</small>":"")+(t.inq?'<small class="wk">'+esc([t.inq.st||"Follow-up",t.inq.from,t.inq.src,t.inq.mob,t.inq.rate?"quoted "+inr(+t.inq.rate):""].filter(Boolean).join(" · "))+(t.inq.why?"<br>"+esc(t.inq.why):"")+"</small>":"")+(t.example?'<span class="tag">Example</span>':"")+(dueOf(t)>0&&paid(t)>0?'<span class="duebadge">'+inr(dueOf(t))+" due</span>":"")+"</td>"+
         "<td>"+(t.client?'<button type="button" class="tk" style="font-weight:400" data-act="client">'+esc(t.client)+"</button>":"—")+"</td>"+
         '<td><select data-act="person" aria-label="Person"><option value="">Unassigned</option>'+opts(staffOnly(t.person),t.person)+"</select>"+(t.verifier?'<small class="wk" style="padding-left:6px">Verified by '+esc(t.verifier)+"</small>":"")+"</td>"+
         '<td><select class="st tint s-'+t.status+'" data-act="status" aria-label="Status">'+opts(OPEN.concat(CLOSED),t.status,S)+"</select></td>"+
@@ -994,7 +1010,7 @@ textarea{resize:vertical;min-height:64px}
     $("dStatus").innerHTML=opts(OPEN.concat(CLOSED),t?t.status:"not_started",S);
     setWCD("d",t?t.work:"",t?t.cat:"",t?t.doc:"");$("dTask").dataset.auto="";$("dTask").value=t?t.task:"";$("dClient").value=t?t.client:"";staffSel($("dPerson"),"Unassigned",t?t.person:(who!=null?who:me),"");staffSel($("dVerify"),"Not verified yet",t?t.verifier||"":"",$("dPerson").value);
     $("dDue").value=t?t.due:"";$("dFee").value=t&&t.fee?t.fee:"";$("dHold").value=t?t.hold:"";$("dRemarks").value=t?t.remarks:"";
-    renewFrom=null;fillCD(cdOf(t));ooLock($("cdBox"));fillLS(t?t.lease:null);leaseVis();fillST(t?t.stamp:null);TFS.forEach(function(x){tfCur[x[0]]=t&&t[x[1]]?t[x[1]]:null});tfNew=[];tfVis();$("cdBox").open=!t||!Object.keys(t.cdet||{}).length?!t:false;
+    renewFrom=null;fillCD(cdOf(t));ooLock($("cdBox"));fillLS(t?t.lease:null);leaseVis();fillST(t?t.stamp:null);fillIQ(t?t.inq:null);TFS.forEach(function(x){tfCur[x[0]]=t&&t[x[1]]?t[x[1]]:null});tfNew=[];tfVis();$("cdBox").open=!t||!Object.keys(t.cdet||{}).length?!t:false;
     payList();$("dlg").showModal();
     if(toPay){$("pAmt").focus();$("pAmt").scrollIntoView({block:"center"})}else $("dTask").focus();
   }
@@ -1042,6 +1058,7 @@ textarea{resize:vertical;min-height:64px}
     t.cdet=readObj(CDF);if(own!==true&&editing&&editing.cdet){if(editing.cdet.pan)t.cdet.pan=editing.cdet.pan;if(editing.cdet.aadh)t.cdet.aadh=editing.cdet.aadh}var L=readObj(LSF),oldL=editing&&editing.lease;
     t.lease=leaseVis()&&(L.prop||L.start||L.end)?L:null;var SP=readObj(STF);t.stamp=stVis()&&(SP.amt||SP.no||SP.reg)?SP:null;
     if(tfBusy){toast("Please wait, the PDF is still uploading.");return}
+    t.inq=iqVis()?readObj(IQF):null;if(t.inq&&t.inq.mob&&!t.cdet.mob)t.cdet.mob=t.inq.mob;
     TFS.forEach(function(x){var c=tfCur[x[0]],oldF=editing&&editing[x[1]];t[x[1]]=c;if(c)tfKeep.push(c.id);if(oldF&&(!c||c.id!==oldF.id))tfDrop(oldF)});
     if(t.lease&&oldL&&oldL.closed&&oldL.end===t.lease.end){t.lease.closed=oldL.closed;if(oldL.renewedBy)t.lease.renewedBy=oldL.renewedBy}
     t.pays.slice(before).forEach(function(p){log((me||"Someone")+" recorded "+inr(+p.amt)+" "+payTxt(p)+' for "'+t.task+'"'+(t.client?" · "+t.client:""))});
@@ -1155,6 +1172,15 @@ textarea{resize:vertical;min-height:64px}
   }
 
   /* ---------- Notary stamp ---------- */
+  var IQF=[["mob","iqMob"],["date","iqDate"],["why","iqWhy"],["from","iqFrom"],["src","iqSrc"],["ref","iqRef"],["ask","iqAsk"],["rate","iqRate"],["st","iqSt"],["next","iqNext"]];
+  var IQMAP={"Follow-up":"in_progress","Hold":"on_hold","Done":"done","Cancelled":"no_bill"};
+  function iqVis(){var on=$("dWork").value==="Inquiry";$("iqBox").hidden=!on;$("iqRefLbl").hidden=$("iqSrc").value!=="Contact person"&&!$("iqRef").value.trim();
+    if(on){var st=$("iqSt").value;$("iqInfo").textContent=st==="Follow-up"?"Shows in open work until it is Done or Cancelled."+($("iqNext").value?" Next follow-up is set as the due date.":""):st==="Hold"?"Kept in open work as On Hold.":st==="Done"?"Moves to finished work as Done.":"Moves to finished work as Not to Bill."}return on}
+  function iqSync(){if($("dWork").value!=="Inquiry")return;$("dStatus").value=IQMAP[$("iqSt").value]||"in_progress";if($("iqNext").value)$("dDue").value=$("iqNext").value}
+  function fillIQ(o){IQF.forEach(function(f){$(f[1]).value=(o&&o[f[0]])||""});if(!$("iqSt").value)$("iqSt").value="Follow-up";if(!o)$("iqDate").value=ymd(new Date());iqVis()}
+  ["iqSt","iqNext"].forEach(function(i){$(i).addEventListener("change",function(){iqSync();iqVis()})});
+  $("iqSrc").addEventListener("change",iqVis);
+  $("dWork").addEventListener("change",function(){iqVis();iqSync()});
   var STF=[["amt","stAmt"],["no","stNo"],["date","stDate"],["reg","stReg"]];
   function stVis(){var on=$("dWork").value==="Notary Work"||STF.some(function(f){return $(f[1]).value.trim()});$("stBox").hidden=!on;return on}
   function fillST(o){STF.forEach(function(f){$(f[1]).value=(o&&o[f[0]])||""});stVis()}
@@ -1546,7 +1572,7 @@ textarea{resize:vertical;min-height:64px}
     $(p+"Cat").innerHTML='<option value="">Select type</option><option>Registration Work</option><option>Non Registration Work</option>';
     function unfill(){var ti=$(p+"Task");if(ti.dataset.auto&&ti.value===ti.dataset.auto){ti.value="";ti.dataset.auto=""}}
     $(p+"Work").addEventListener("change",function(){unfill();wcd(p);
-      var ti=$(p+"Task");if(this.value==="Title Search Report"&&!ti.value){ti.value=this.value;ti.dataset.auto=this.value}});
+      var ti=$(p+"Task");if((this.value==="Title Search Report"||this.value==="Inquiry")&&!ti.value){ti.value=this.value;ti.dataset.auto=this.value}});
     $(p+"Cat").addEventListener("change",function(){unfill();wcd(p)});
     $(p+"Doc").addEventListener("change",function(){
       var v=this.value,ti=$(p+"Task");if(!v||v==="Other")return;
