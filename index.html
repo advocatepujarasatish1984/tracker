@@ -448,6 +448,7 @@ textarea{resize:vertical;min-height:64px}
       <label>Task<input id="dTask" required maxlength="120" list="typeList" placeholder="e.g. Sale Deed"></label>
       <label>Client<input id="dClient" maxlength="120" list="clientList" placeholder="Client or party name"></label>
       <label>Assign To Staff<input id="dPerson" maxlength="60" list="staffList" placeholder="Choose or type staff name"></label>
+      <label>Verified by Staff<input id="dVerify" maxlength="60" list="staffList" placeholder="Choose or type staff name"></label>
       <label>Status<select id="dStatus"></select></label>
       <label>Due date<input id="dDue" type="date"></label>
       <label>Total fees (₹)<input id="dFee" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
@@ -539,7 +540,7 @@ textarea{resize:vertical;min-height:64px}
 
   function norm(o,id){
     var st={todo:"not_started",doing:"in_progress",waiting:"on_hold"}[o.status]||o.status;if(!S[st])st="not_started";
-    return{id:id,task:o.task||o.matter||o.title||"Task",client:o.client||"",person:o.person||o.assignee||"",status:st,due:o.due||"",
+    return{id:id,task:o.task||o.matter||o.title||"Task",client:o.client||"",person:o.person||o.assignee||"",verifier:o.verifier||"",status:st,due:o.due||"",
       work:o.work||"",cat:o.cat||"",doc:o.doc||"",remarks:o.remarks!=null?o.remarks:(o.task?"":[o.title,o.notes].filter(Boolean).join(" · ")),hold:o.hold||"",cdet:o.cdet&&typeof o.cdet==="object"?o.cdet:{},lease:o.lease&&typeof o.lease==="object"?o.lease:null,stamp:o.stamp&&typeof o.stamp==="object"?o.stamp:null,fee:+o.fee||0,pays:Array.isArray(o.pays)?o.pays.filter(function(p){return p&&+p.amt>0}):[],
       createdAt:o.createdAt||0,statusAt:o.statusAt||o.doneAt||o.createdAt||0,doneAt:o.doneAt||0,example:!!o.example};
   }
@@ -770,7 +771,7 @@ textarea{resize:vertical;min-height:64px}
       if(fd==="late"&&!(t.due&&t.due<td))return false;
       if(fd==="week"&&!(t.due&&t.due>=td&&t.due<=wk))return false;
       if(fd==="none"&&t.due)return false;
-      if(q&&(t.work+" "+t.cat+" "+t.task+" "+t.client+" "+t.remarks+" "+t.hold+" "+t.person+(t.stamp?" "+(t.stamp.no||"")+" "+(t.stamp.reg||""):"")).toLowerCase().indexOf(q)<0)return false;
+      if(q&&(t.work+" "+t.cat+" "+t.task+" "+t.client+" "+t.remarks+" "+t.hold+" "+t.person+" "+(t.verifier||"")+(t.stamp?" "+(t.stamp.no||"")+" "+(t.stamp.reg||""):"")).toLowerCase().indexOf(q)<0)return false;
       return true;
     }).sort(function(a,b){
       if(ord==="std"&&F.view!=="open"&&isOpen(a)!==isOpen(b))return isOpen(a)?-1:1;
@@ -786,7 +787,7 @@ textarea{resize:vertical;min-height:64px}
       var due=!isOpen(t)?'<span class="fin">✓ finished '+fmtT(t.doneAt||t.statusAt||Date.now())+"</span>":t.due?'<span class="due'+(isOpen(t)&&t.due<td?" late":"")+'">'+fmtD(t.due)+(isOpen(t)&&t.due<td?" · late":"")+"</span>":'<span class="added">added '+fmtT(t.createdAt||Date.now())+"</span>";
       return'<tr data-id="'+esc(t.id)+'"><td class="n">'+(i+1)+'</td><td>'+(t.work?'<small class="wk">'+esc(t.work+(t.cat?" · "+t.cat:""))+"</small>":"")+'<button type="button" class="tk" data-act="edit">'+esc(t.task)+"</button>"+(t.stamp&&(t.stamp.amt||t.stamp.no||t.stamp.reg)?'<small class="wk">Stamp'+(t.stamp.amt?" "+inr(+t.stamp.amt):"")+(t.stamp.no?" · Stamp Regi. No. "+esc(t.stamp.no):"")+(t.stamp.reg?" · Notary Sr. No. "+esc(t.stamp.reg):"")+"</small>":"")+(t.example?'<span class="tag">Example</span>':"")+(dueOf(t)>0&&paid(t)>0?'<span class="duebadge">'+inr(dueOf(t))+" due</span>":"")+"</td>"+
         "<td>"+(t.client?'<button type="button" class="tk" style="font-weight:400" data-act="client">'+esc(t.client)+"</button>":"—")+"</td>"+
-        '<td><select data-act="person" aria-label="Person"><option value="">Unassigned</option>'+opts(st,t.person)+"</select></td>"+
+        '<td><select data-act="person" aria-label="Person"><option value="">Unassigned</option>'+opts(st,t.person)+"</select>"+(t.verifier?'<small class="wk" style="padding-left:6px">Verified by '+esc(t.verifier)+"</small>":"")+"</td>"+
         '<td><select class="st tint s-'+t.status+'" data-act="status" aria-label="Status">'+opts(OPEN.concat(CLOSED),t.status,S)+"</select></td>"+
         "<td>"+due+'</td><td class="rem">'+(t.remarks?esc(t.remarks):(t.hold?"":"—"))+(t.hold&&t.status==="on_hold"?'<span class="hold tint s-on_hold">⏸ '+esc(t.hold)+"</span>":"")+"</td>"+
         '<td><button type="button" class="del rw oonly" data-act="del" title="Only the owner can delete tasks" aria-label="Delete task">Delete</button></td></tr>'}).join("");
@@ -910,7 +911,7 @@ textarea{resize:vertical;min-height:64px}
     $("pAmt").value="";$("pRef").value="";$("pMode").value="";$("pDate").value=ymd(new Date());payMode();
     editing=t||null;$("dlgTitle").textContent=t?"Edit task":"New task";
     $("dStatus").innerHTML=opts(OPEN.concat(CLOSED),t?t.status:"not_started",S);
-    setWCD("d",t?t.work:"",t?t.cat:"",t?t.doc:"");$("dTask").dataset.auto="";$("dTask").value=t?t.task:"";$("dClient").value=t?t.client:"";$("dPerson").value=t?t.person:(who!=null?who:me);
+    setWCD("d",t?t.work:"",t?t.cat:"",t?t.doc:"");$("dTask").dataset.auto="";$("dTask").value=t?t.task:"";$("dClient").value=t?t.client:"";$("dPerson").value=t?t.person:(who!=null?who:me);$("dVerify").value=t?t.verifier||"":"";
     $("dDue").value=t?t.due:"";$("dFee").value=t&&t.fee?t.fee:"";$("dHold").value=t?t.hold:"";$("dRemarks").value=t?t.remarks:"";
     renewFrom=null;fillCD(cdOf(t));ooLock($("cdBox"));fillLS(t?t.lease:null);leaseVis();fillST(t?t.stamp:null);$("cdBox").open=!t||!Object.keys(t.cdet||{}).length?!t:false;
     payList();$("dlg").showModal();
@@ -924,7 +925,7 @@ textarea{resize:vertical;min-height:64px}
     var t=editing?Object.assign({},editing):{id:uid("t"),createdAt:Date.now(),statusAt:Date.now(),doneAt:0,status:"",example:false};
     var s=$("dStatus").value;
     if(s!==t.status){t.statusAt=Date.now();if(OPEN.indexOf(s)>=0)t.doneAt=0;else if(!t.doneAt)t.doneAt=Date.now()}
-    t.work=$("dWork").value;t.cat=$("dCat").value;t.doc=$("dDoc").value;t.task=task;t.client=$("dClient").value.trim();t.person=$("dPerson").value.trim();t.status=s;t.due=$("dDue").value;
+    t.work=$("dWork").value;t.cat=$("dCat").value;t.doc=$("dDoc").value;t.task=task;t.client=$("dClient").value.trim();t.person=$("dPerson").value.trim();t.verifier=$("dVerify").value.trim();t.status=s;t.due=$("dDue").value;
     var before=(t.pays||[]).length;t.pays=dPays.slice();t.fee=Math.max(0,+$("dFee").value||0);t.hold=$("dHold").value.trim();t.remarks=$("dRemarks").value.trim();t.example=false;
     t.cdet=readObj(CDF);if(own!==true&&editing&&editing.cdet){if(editing.cdet.pan)t.cdet.pan=editing.cdet.pan;if(editing.cdet.aadh)t.cdet.aadh=editing.cdet.aadh}var L=readObj(LSF),oldL=editing&&editing.lease;
     t.lease=leaseVis()&&(L.prop||L.start||L.end)?L:null;var SP=readObj(STF);t.stamp=stVis()&&(SP.amt||SP.no||SP.reg)?SP:null;
