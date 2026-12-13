@@ -456,8 +456,10 @@ textarea{resize:vertical;min-height:64px}
     <details class="paybox" id="cdBox">
       <summary>Client personal details <span id="cdSum">mobile, address, date of birth…</span></summary>
       <div class="cdgrid" style="margin-top:10px">
-        <label>Mobile<input id="cMob" maxlength="15" inputmode="tel" placeholder="10-digit mobile"></label>
-        <label>Alternate mobile<input id="cMob2" maxlength="15" inputmode="tel"></label>
+        <label><span id="cMobLbl">Mobile</span><input id="cMob" maxlength="15" inputmode="tel" placeholder="10-digit mobile"></label>
+        <label id="cMob2Lbl">Alternate mobile<input id="cMob2" maxlength="15" inputmode="tel"></label>
+        <label id="cMobOLbl" hidden>Other party mobile (tenant / buyer / seller)<input id="cMobO" maxlength="15" inputmode="tel" placeholder="10-digit mobile"></label>
+        <label id="cMobBLbl" hidden>Broker mobile<input id="cMobB" maxlength="15" inputmode="tel" placeholder="10-digit mobile"></label>
         <label>Email<input id="cEmail" type="email" maxlength="80"></label>
         <label>Date of birth<input id="cDob" type="date"></label>
         <label class="oo">PAN <span class="lock">🔒 owner only</span><input id="cPan" maxlength="10" style="text-transform:uppercase" placeholder="ABCDE1234F"></label>
@@ -1100,17 +1102,20 @@ textarea{resize:vertical;min-height:64px}
   }
 
   /* ---------- Client details & lease renewal ---------- */
-  var CDF=[["mob","cMob"],["mob2","cMob2"],["email","cEmail"],["dob","cDob"],["pan","cPan"],["aadh","cAadh"],["addr","cAddr"]];
+  var CDF=[["mob","cMob"],["mob2","cMob2"],["mobO","cMobO"],["mobB","cMobB"],["email","cEmail"],["dob","cDob"],["pan","cPan"],["aadh","cAadh"],["addr","cAddr"]];
   var LSF=[["prop","lProp"],["type","lType"],["role","lRole"],["party","lParty"],["pmob","lPmob"],["start","lStart"],["term","lTerm"],["end","lEnd"],["rem","lRem"],["rent","lRent"],["dep","lDep"]];
   var LDEF={type:"Residential",role:"owner",term:"11",rem:"30"},renewFrom=null;
   function isLease(x){return/lease|leave\s*(&|and)?\s*licen|rent\s*agreement/i.test(x||"")}
-  function leaseVis(){var on=isLease($("dTask").value)||isLease($("dDoc").value);$("lsBox").hidden=!on;return on}
+  function leaseVis(){var on=isLease($("dTask").value)||isLease($("dDoc").value);$("lsBox").hidden=!on;partyVis();return on}
+  function isParty(x){return isLease(x)||/sale\s*deed/i.test(x||"")}
+  function partyVis(){var on=isParty($("dTask").value)||isParty($("dDoc").value),ex=$("cMobO").value.trim()||$("cMobB").value.trim(),a=$("cMob2").value.trim();
+    $("cMobLbl").textContent=on?"Owner mobile":"Mobile";$("cMobOLbl").hidden=$("cMobBLbl").hidden=!(on||ex);$("cMob2Lbl").hidden=on&&!a}
   function addMonths(d,m){var p=d.split("-").map(Number),x=new Date(p[0],p[1]-1+m,p[2]);x.setDate(x.getDate()-1);return ymd(x)}
   function addDays(d,n){var p=d.split("-").map(Number);return ymd(new Date(p[0],p[1]-1,p[2]+n))}
   function lInfo(){var e=$("lEnd").value,r=+$("lRem").value||30;
     $("lInfo").textContent=e?"Agreement ends "+fmtLong(e)+". The renewal reminder shows on the Dashboard from "+fmtLong(addDays(e,-r))+".":"Enter the start date and term; the end date and reminder are set automatically."}
   function lCalc(){var s=$("lStart").value,m=+$("lTerm").value,el=$("lEnd");if(s&&m>0&&(!el.value||el.value===el.dataset.auto)){el.value=addMonths(s,m);el.dataset.auto=el.value}lInfo()}
-  function fillCD(o){CDF.forEach(function(f){$(f[1]).value=(o&&o[f[0]])||""});if(own!==true){$("cPan").value="";$("cAadh").value=""}cdSum()}
+  function fillCD(o){CDF.forEach(function(f){$(f[1]).value=(o&&o[f[0]])||""});if(own!==true){$("cPan").value="";$("cAadh").value=""}cdSum();partyVis()}
   function cdSum(){var m=$("cMob").value.trim(),a=$("cAddr").value.trim();$("cdSum").textContent=m||a?[m,a.split("\n")[0]].filter(Boolean).join(" · "):"mobile, address, date of birth…"}
   function fillLS(o){LSF.forEach(function(f){var v=o&&o[f[0]]!=null&&o[f[0]]!==""?o[f[0]]:(LDEF[f[0]]||"");$(f[1]).value=v});
     var el=$("lEnd");el.dataset.auto=o&&o.start&&o.term&&o.end===addMonths(o.start,+o.term)?o.end:(o&&o.end?"":el.value);lInfo()}
@@ -1121,7 +1126,7 @@ textarea{resize:vertical;min-height:64px}
   ["cMob","cAddr"].forEach(function(i){$(i).addEventListener("input",cdSum)});
   ["lStart","lTerm"].forEach(function(i){$(i).addEventListener("input",lCalc)});
   ["lEnd","lRem"].forEach(function(i){$(i).addEventListener("input",lInfo)});
-  $("dTask").addEventListener("input",leaseVis);$("dDoc").addEventListener("change",function(){setTimeout(leaseVis,0)});
+  $("dTask").addEventListener("input",leaseVis);["dDoc","dWork","dCat"].forEach(function(i){if($(i))$(i).addEventListener("change",function(){setTimeout(leaseVis,0)})});
   function renewOpen(o){
     openDlg(null,false,o.person||"");setWCD("d",o.work,o.cat,o.doc);$("dTask").value=o.task;$("dClient").value=o.client||"";fillCD(cdOf(o));
     var L=Object.assign({},o.lease);delete L.closed;delete L.renewedBy;if(L.end){L.start=addDays(L.end,1);L.end=L.term?addMonths(L.start,+L.term):""}
