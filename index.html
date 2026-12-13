@@ -465,6 +465,16 @@ textarea{resize:vertical;min-height:64px}
         <label class="oo">PAN <span class="lock">🔒 owner only</span><input id="cPan" maxlength="10" style="text-transform:uppercase" placeholder="ABCDE1234F"></label>
         <label class="oo">Aadhaar no. <span class="lock">🔒 owner only</span><input id="cAadh" maxlength="14" inputmode="numeric"></label>
         <label class="full">Address<textarea id="cAddr" maxlength="300"></textarea></label>
+        <div class="full" id="tfRow" hidden style="font-size:13px">
+          <div style="margin-bottom:4px">Title form (PDF)</div>
+          <input id="tfFile" type="file" accept="application/pdf,.pdf" hidden>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn rw" id="tfPick" type="button">Attach PDF</button>
+            <button class="btn" id="tfView" type="button" hidden>View PDF</button>
+            <button class="btn rw" id="tfDel" type="button" hidden>Remove</button>
+            <span id="tfInfo" style="color:var(--muted);overflow-wrap:anywhere">No PDF attached</span>
+          </div>
+        </div>
       </div>
     </details>
     <div class="paybox" id="stBox" hidden>
@@ -543,7 +553,7 @@ textarea{resize:vertical;min-height:64px}
   function norm(o,id){
     var st={todo:"not_started",doing:"in_progress",waiting:"on_hold"}[o.status]||o.status;if(!S[st])st="not_started";
     return{id:id,task:o.task||o.matter||o.title||"Task",client:o.client||"",person:o.person||o.assignee||"",verifier:o.verifier||"",status:st,due:o.due||"",
-      work:o.work||"",cat:o.cat||"",doc:o.doc||"",remarks:o.remarks!=null?o.remarks:(o.task?"":[o.title,o.notes].filter(Boolean).join(" · ")),hold:o.hold||"",cdet:o.cdet&&typeof o.cdet==="object"?o.cdet:{},lease:o.lease&&typeof o.lease==="object"?o.lease:null,stamp:o.stamp&&typeof o.stamp==="object"?o.stamp:null,fee:+o.fee||0,pays:Array.isArray(o.pays)?o.pays.filter(function(p){return p&&+p.amt>0}):[],
+      work:o.work||"",cat:o.cat||"",doc:o.doc||"",remarks:o.remarks!=null?o.remarks:(o.task?"":[o.title,o.notes].filter(Boolean).join(" · ")),hold:o.hold||"",cdet:o.cdet&&typeof o.cdet==="object"?o.cdet:{},lease:o.lease&&typeof o.lease==="object"?o.lease:null,stamp:o.stamp&&typeof o.stamp==="object"?o.stamp:null,tform:o.tform&&typeof o.tform==="object"&&o.tform.id?o.tform:null,fee:+o.fee||0,pays:Array.isArray(o.pays)?o.pays.filter(function(p){return p&&+p.amt>0}):[],
       createdAt:o.createdAt||0,statusAt:o.statusAt||o.doneAt||o.createdAt||0,doneAt:o.doneAt||0,example:!!o.example};
   }
   function body(t){var b=Object.assign({},t);delete b.id;if(b.cdet&&(b.cdet.pan||b.cdet.aadh)&&own){b.cdet=Object.assign({},b.cdet);delete b.cdet.pan;delete b.cdet.aadh}return b}
@@ -594,7 +604,7 @@ textarea{resize:vertical;min-height:64px}
   }
   function del(t){
     if(own!==true){toast("Only the owner can delete tasks.");return}
-    tasks=tasks.filter(function(x){return x.id!==t.id});pSet("t_"+t.id,null);
+    tasks=tasks.filter(function(x){return x.id!==t.id});pSet("t_"+t.id,null);if(t.tform)tfDrop(t.tform);
     if(mode==="db")chain(t.id,function(){return db.collection("tasks").doc(t.id).delete()});else lsSet("t",tasks);
     if(!t.example)log((me||"Someone")+' deleted "'+t.task+'"'+(t.client?" · "+t.client:""));
     render();
@@ -918,12 +928,40 @@ textarea{resize:vertical;min-height:64px}
     $("dStatus").innerHTML=opts(OPEN.concat(CLOSED),t?t.status:"not_started",S);
     setWCD("d",t?t.work:"",t?t.cat:"",t?t.doc:"");$("dTask").dataset.auto="";$("dTask").value=t?t.task:"";$("dClient").value=t?t.client:"";staffSel($("dPerson"),"Unassigned",t?t.person:(who!=null?who:me),"");staffSel($("dVerify"),"Not verified yet",t?t.verifier||"":"",$("dPerson").value);
     $("dDue").value=t?t.due:"";$("dFee").value=t&&t.fee?t.fee:"";$("dHold").value=t?t.hold:"";$("dRemarks").value=t?t.remarks:"";
-    renewFrom=null;fillCD(cdOf(t));ooLock($("cdBox"));fillLS(t?t.lease:null);leaseVis();fillST(t?t.stamp:null);$("cdBox").open=!t||!Object.keys(t.cdet||{}).length?!t:false;
+    renewFrom=null;fillCD(cdOf(t));ooLock($("cdBox"));fillLS(t?t.lease:null);leaseVis();fillST(t?t.stamp:null);tfCur=t&&t.tform?t.tform:null;tfNew=[];tfVis();$("cdBox").open=!t||!Object.keys(t.cdet||{}).length?!t:false;
     payList();$("dlg").showModal();
     if(toPay){$("pAmt").focus();$("pAmt").scrollIntoView({block:"center"})}else $("dTask").focus();
   }
   $("newBtn").onclick=function(){openDlg(null)};
   $("cancelBtn").onclick=function(){$("dlg").close()};
+  /* Title form PDF (Title Search Report): the file is kept in the database in pieces, apart from the task itself */
+  var tfCur=null,tfNew=[],tfBusy=false,TFMAX=15*1024*1024,TFPART=2400000,filesP=null;
+  function tfStore(){return filesP||(filesP=window.claude&&window.claude.use?window.claude.use("files"):Promise.resolve(null))}
+  function tfSize(n){return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
+  function tfVis(){var on=$("dWork").value==="Title Search Report"||!!tfCur;$("tfRow").hidden=!on;$("tfView").hidden=$("tfDel").hidden=!tfCur||tfBusy;$("tfPick").disabled=tfBusy;
+    $("tfPick").textContent=tfCur?"Replace PDF":"Attach PDF";if(!tfBusy)$("tfInfo").textContent=tfCur?tfCur.name+" · "+tfSize(tfCur.size):"No PDF attached";return on}
+  function tfDrop(f){tfStore().then(function(st){if(st)for(var i=0;i<f.parts;i++)st.del(f.id+"_"+i).catch(function(){})})}
+  function tfRead(f){return tfStore().then(function(st){if(!st)throw new Error("no store");var a=[];for(var i=0;i<f.parts;i++)a.push(st.get(f.id+"_"+i));return Promise.all(a)}).then(function(ps){
+    var bin=atob(ps.map(function(x){if(!x||!x.b64)throw new Error("missing");return x.b64}).join("")),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:"application/pdf"})})}
+  function tfOpen(f){var w=null;try{w=window.open("","_blank")}catch(e){}toast("Opening PDF…");
+    tfRead(f).then(function(b){var url=URL.createObjectURL(b);if(w&&!w.closed)w.location.href=url;else{var a=document.createElement("a");a.href=url;a.download=f.name||"title-form.pdf";document.body.appendChild(a);a.click();a.remove()}setTimeout(function(){URL.revokeObjectURL(url)},600000)},
+      function(){if(w)w.close();toast("Couldn't open the PDF. Check the internet and try again.")})}
+  $("tfPick").onclick=function(){$("tfFile").value="";$("tfFile").click()};
+  $("tfView").onclick=function(){if(tfCur)tfOpen(tfCur)};
+  $("tfDel").onclick=function(){tfCur=null;tfVis()};
+  $("tfFile").addEventListener("change",function(){var file=this.files&&this.files[0];this.value="";if(!file)return;
+    if(!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf"){toast("Please choose a PDF file.");return}
+    if(file.size>TFMAX){toast("This PDF is "+tfSize(file.size)+". The limit is 15 MB.");return}
+    if(mode!=="db"){toast("PDF can be attached only when the database is connected.");return}
+    tfBusy=true;tfVis();$("tfInfo").textContent="Uploading "+file.name+"…";
+    var rd=new FileReader();rd.onerror=function(){tfBusy=false;tfVis();toast("Couldn't read the file.")};
+    rd.onload=function(){var b64=String(rd.result).split(",")[1]||"",n=Math.max(1,Math.ceil(b64.length/TFPART)),f={id:uid("f"),name:file.name.slice(0,120),size:file.size,parts:n,at:Date.now()};
+      tfStore().then(function(st){if(!st)throw new Error("no store");var i=0;function next(){if(i>=n)return;var k=i++;$("tfInfo").textContent="Uploading "+file.name+"… "+Math.round(k/n*100)+"%";return st.put(f.id+"_"+k,{b64:b64.substr(k*TFPART,TFPART)}).then(next)}return next()})
+        .then(function(){tfBusy=false;tfNew.push(f);tfCur=f;tfVis();toast("PDF attached. Press Save task to keep it.")},function(){tfBusy=false;tfDrop(f);tfVis();toast("Couldn't upload the PDF. Check the internet and try again.")})};
+    rd.readAsDataURL(file)});
+  $("dWork").addEventListener("change",tfVis);
+  $("dlg").addEventListener("close",function(){tfNew.forEach(function(f){if(!tfKeep||tfKeep.id!==f.id)tfDrop(f)});tfNew=[];tfKeep=null});
+  var tfKeep=null;
   $("form").addEventListener("submit",function(e){
     e.preventDefault();var task=$("dTask").value.trim();if(!task)return;
     if(!addPay(true))return;
@@ -934,6 +972,8 @@ textarea{resize:vertical;min-height:64px}
     var before=(t.pays||[]).length;t.pays=dPays.slice();t.fee=Math.max(0,+$("dFee").value||0);t.hold=$("dHold").value.trim();t.remarks=$("dRemarks").value.trim();t.example=false;
     t.cdet=readObj(CDF);if(own!==true&&editing&&editing.cdet){if(editing.cdet.pan)t.cdet.pan=editing.cdet.pan;if(editing.cdet.aadh)t.cdet.aadh=editing.cdet.aadh}var L=readObj(LSF),oldL=editing&&editing.lease;
     t.lease=leaseVis()&&(L.prop||L.start||L.end)?L:null;var SP=readObj(STF);t.stamp=stVis()&&(SP.amt||SP.no||SP.reg)?SP:null;
+    if(tfBusy){toast("Please wait, the PDF is still uploading.");return}
+    var oldF=editing&&editing.tform;t.tform=tfCur;tfKeep=tfCur;if(oldF&&(!tfCur||tfCur.id!==oldF.id))tfDrop(oldF);
     if(t.lease&&oldL&&oldL.closed&&oldL.end===t.lease.end){t.lease.closed=oldL.closed;if(oldL.renewedBy)t.lease.renewedBy=oldL.renewedBy}
     t.pays.slice(before).forEach(function(p){log((me||"Someone")+" recorded "+inr(+p.amt)+" "+payTxt(p)+' for "'+t.task+'"'+(t.client?" · "+t.client:""))});
     $("dlg").close();put(t,(editing?"edited":"added")+' "'+t.task+'"'+(t.client?" · "+t.client:""));toast(editing?"Task updated":"Task added");

@@ -5,7 +5,7 @@
    Requests are plain fetch calls, so the tracker also works in browsers that block cookies and site storage. */
 (function () {
   "use strict";
-  var BUILD = "8";
+  var BUILD = "9";
   var done, ready = new Promise(function (r) { done = r; });   // resolves {rest} or null
   var parts = {};
   window.claude = {
@@ -80,7 +80,16 @@
         }
       };
     },
-    db: function (ctx) { return makeDb(ctx.rest); }
+    db: function (ctx) { return makeDb(ctx.rest); },
+    /* attached files (PDF pieces): read and written one at a time, never loaded with the rest of the data */
+    files: function (ctx) {
+      var rest = ctx.rest, q = encodeURIComponent;
+      return {
+        put: function (id, data) { return rest("POST", "?on_conflict=collection,id", { collection: "files", id: id, data: data, updated_at: new Date().toISOString() }, "resolution=merge-duplicates,return=minimal"); },
+        get: function (id) { return rest("GET", "?select=data&collection=eq.files&id=eq." + q(id)).then(function (r) { return r && r[0] ? r[0].data : null; }); },
+        del: function (id) { return rest("DELETE", "?collection=eq.files&id=eq." + q(id)); }
+      };
+    }
   };
 
   function makeDb(rest) {
