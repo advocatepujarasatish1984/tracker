@@ -640,7 +640,9 @@ textarea{resize:vertical;min-height:64px}
     return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.old-a.old});
   }
   function fill(el,first,vals,keep){var cur=keep!=null?keep:el.value;el.innerHTML='<option value="">'+esc(first)+"</option>"+vals.map(function(v){return'<option value="'+esc(v)+'">'+esc(v)+"</option>"}).join("");el.value=vals.indexOf(cur)>=0?cur:""}
-  function staffSel(el,first,cur,skip){var v=staff().filter(function(n){return n!==skip});if(cur&&cur!==skip&&v.indexOf(cur)<0)v.push(cur);fill(el,first,v,cur===skip?"":cur)}
+  /* Names offered when assigning work: the staff added in Settings only, so joint names typed on old tasks are not offered again. */
+  function staffOnly(cur){var v=cfg.staff.length?cfg.staff.slice().sort(function(a,b){return a.localeCompare(b)}):staff();if(cur&&v.indexOf(cur)<0)v=v.concat([cur]);return v}
+  function staffSel(el,first,cur,skip){var v=staffOnly(cur===skip?"":cur).filter(function(n){return n!==skip});fill(el,first,v,cur===skip?"":cur)}
   function opts(vals,cur,lab){return vals.map(function(v){return'<option value="'+esc(v)+'"'+(v===cur?" selected":"")+">"+esc(lab?lab[v]:v)+"</option>"}).join("")}
 
   /* ---------- render ---------- */
@@ -747,7 +749,7 @@ textarea{resize:vertical;min-height:64px}
     var per={};open.forEach(function(t){if(t.person)per[t.person]=(per[t.person]||0)+1});
     var pk=Object.keys(per).sort(function(a,b){return(b===me)-(a===me)||per[b]-per[a]}).slice(0,7);
     var st=staff(),sts=F.view==="open"?OPEN:F.view==="closed"?CLOSED:OPEN.concat(CLOSED),cur=$("fStatus").value;
-    fill($("fType"),"All names",uniq("task"));fill($("fPerson"),"All",st);fill($("nPerson"),"Unassigned",st);
+    fill($("fType"),"All names",uniq("task"));fill($("fPerson"),"All",st);fill($("nPerson"),"Unassigned",staffOnly());
     $("fStatus").innerHTML='<option value="">All</option>'+opts(sts,cur,S);$("fStatus").value=sts.indexOf(cur)>=0?cur:"";
     if(!$("nStatus").options.length)$("nStatus").innerHTML=opts(OPEN,"not_started",S);
     var pe=$("fPerson").value,stv=$("fStatus").value;
@@ -788,7 +790,7 @@ textarea{resize:vertical;min-height:64px}
       var due=!isOpen(t)?'<span class="fin">✓ finished '+fmtT(t.doneAt||t.statusAt||Date.now())+"</span>":t.due?'<span class="due'+(isOpen(t)&&t.due<td?" late":"")+'">'+fmtD(t.due)+(isOpen(t)&&t.due<td?" · late":"")+"</span>":'<span class="added">added '+fmtT(t.createdAt||Date.now())+"</span>";
       return'<tr data-id="'+esc(t.id)+'"><td class="n">'+(i+1)+'</td><td>'+(t.work?'<small class="wk">'+esc(t.work+(t.cat?" · "+t.cat:""))+"</small>":"")+'<button type="button" class="tk" data-act="edit">'+esc(t.task)+"</button>"+(t.stamp&&(t.stamp.amt||t.stamp.no||t.stamp.reg)?'<small class="wk">Stamp'+(t.stamp.amt?" "+inr(+t.stamp.amt):"")+(t.stamp.no?" · Stamp Regi. No. "+esc(t.stamp.no):"")+(t.stamp.reg?" · Notary Sr. No. "+esc(t.stamp.reg):"")+"</small>":"")+(t.example?'<span class="tag">Example</span>':"")+(dueOf(t)>0&&paid(t)>0?'<span class="duebadge">'+inr(dueOf(t))+" due</span>":"")+"</td>"+
         "<td>"+(t.client?'<button type="button" class="tk" style="font-weight:400" data-act="client">'+esc(t.client)+"</button>":"—")+"</td>"+
-        '<td><select data-act="person" aria-label="Person"><option value="">Unassigned</option>'+opts(st,t.person)+"</select>"+(t.verifier?'<small class="wk" style="padding-left:6px">Verified by '+esc(t.verifier)+"</small>":"")+"</td>"+
+        '<td><select data-act="person" aria-label="Person"><option value="">Unassigned</option>'+opts(staffOnly(t.person),t.person)+"</select>"+(t.verifier?'<small class="wk" style="padding-left:6px">Verified by '+esc(t.verifier)+"</small>":"")+"</td>"+
         '<td><select class="st tint s-'+t.status+'" data-act="status" aria-label="Status">'+opts(OPEN.concat(CLOSED),t.status,S)+"</select></td>"+
         "<td>"+due+'</td><td class="rem">'+(t.remarks?esc(t.remarks):(t.hold?"":"—"))+(t.hold&&t.status==="on_hold"?'<span class="hold tint s-on_hold">⏸ '+esc(t.hold)+"</span>":"")+"</td>"+
         '<td><button type="button" class="del rw oonly" data-act="del" title="Only the owner can delete tasks" aria-label="Delete task">Delete</button></td></tr>'}).join("");
