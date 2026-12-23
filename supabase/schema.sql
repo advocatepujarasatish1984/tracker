@@ -1,5 +1,5 @@
 -- Pujara Firm Tracker: run this once in Supabase (SQL Editor > New query > Run).
--- Closed to the public: only the tracker's server (api/sb.js), which asks for the office password, can reach the data.
+-- Open access: there is no sign-in, so anyone who has the site address can read and change everything.
 
 create table if not exists public.docs (
   collection text not null,
@@ -16,9 +16,14 @@ drop policy if exists docs_insert on public.docs;
 drop policy if exists docs_update on public.docs;
 drop policy if exists docs_delete on public.docs;
 drop policy if exists docs_open   on public.docs;
-revoke all on public.docs from anon, authenticated, public;
-grant select, insert, update, delete on public.docs to service_role;
+create policy docs_open on public.docs for all to anon, authenticated using (true) with check (true);
+grant select, insert, update, delete on public.docs to anon, authenticated;
 
 -- Left over from the earlier sign-in version; no longer used.
 drop function if exists public.tracker_role();
 drop table if exists public.members;
+
+-- Live updates between people who have the tracker open.
+do $$ begin
+  alter publication supabase_realtime add table public.docs;
+exception when duplicate_object then null; when undefined_object then null; end $$;
