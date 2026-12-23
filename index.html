@@ -347,7 +347,7 @@ textarea{resize:vertical;min-height:64px}
   </section>
 
   <section class="page" id="p-setup" hidden>
-    <h1>Settings</h1>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h1>Settings</h1><button class="btn small" id="signOut" type="button" onclick="window.trackerSignOut&&window.trackerSignOut()">Sign out of this device</button></div>
     <div class="two">
       <div class="card"><h2>Staff <small>contact, Aadhaar-PAN, home address and salary account</small></h2><div id="staffChips" style="margin-top:8px"></div>
         <form class="addrow rw" id="staffForm"><input id="staffIn" maxlength="60" placeholder="Add a staff name"><button class="btn" type="submit">Add</button></form></div>

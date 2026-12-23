@@ -1,11 +1,11 @@
 /* Connects the tracker page to Supabase.
    The page talks to window.claude.use("db" | "user" | "downloads"); this file provides those on a normal
    website: the shared data in the Supabase table "docs", and plain browser downloads.
-   The tracker page itself is the artifact's page, unchanged. There is no sign-in: anyone with the address has full access.
-   Requests are plain fetch calls, so the tracker also works in browsers that block cookies and site storage. */
+   The tracker page itself is the artifact's page, unchanged. People sign in with one office password, checked by /api/login.
+   Requests are plain fetch calls through this site's own server (/sb), so the tracker also works in browsers that block cookies and site storage. */
 (function () {
   "use strict";
-  var BUILD = "9";
+  var BUILD = "10";
   var done, ready = new Promise(function (r) { done = r; });   // resolves {rest} or null
   var parts = {};
   window.claude = {
@@ -17,14 +17,11 @@
     }
   };
 
-  /* ---------- settings: Vercel environment variables, served by /api/config ---------- */
-  function getConfig() {
-    if (window.TRACKER_SUPABASE && window.TRACKER_SUPABASE.url) return Promise.resolve(window.TRACKER_SUPABASE);
-    return fetch("/api/config", { cache: "no-store" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (c) { return c && c.url && c.key ? c : null; })
-      .catch(function () { return null; });
-  }
+  /* ---------- the sign-in pass: remembered on this device where the browser allows it ---------- */
+  var KEY = "tracker_pass", pass = "";
+  try { pass = localStorage.getItem(KEY) || ""; } catch (e) { /* storage blocked: asks again on each visit */ }
+  function setPass(v) { pass = v; try { if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) { /* storage blocked */ } }
+  window.trackerSignOut = function () { setPass(""); location.reload(); };
 
   /* ---------- full-screen message when the database cannot be used ---------- */
   function showMessage(text) {
@@ -40,22 +37,57 @@
     box.appendChild(h); box.appendChild(s); box.appendChild(m); box.appendChild(b); gate.appendChild(box); document.body.appendChild(gate);
   }
 
-  /* ---------- one request to the data API ---------- */
-  function makeRest(base, key) {
-    return function (method, query, body, prefer) {
-      var headers = { apikey: key, Authorization: "Bearer " + key, Accept: "application/json" };
-      if (body !== undefined) headers["Content-Type"] = "application/json";
-      if (prefer) headers.Prefer = prefer;
-      return fetch(base + "/rest/v1/docs" + query, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" })
-        .then(function (r) {
-          return r.text().then(function (t) {
-            var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { /* not JSON */ }
-            if (r.ok) return j;
-            var err = new Error((j && j.message) || ("HTTP " + r.status + " " + t.slice(0, 80)));
-            err.status = r.status; err.pg = (j && j.code) || ""; throw err;
+  /* ---------- password screen: one at a time; resolves when signed in ---------- */
+  var asking = null;
+  function signIn() {
+    if (asking) return asking;
+    asking = new Promise(function (ok) {
+      // A <dialog> opened as modal sits above any other dialog of the page and keeps the page behind it out of reach.
+      var d = document.createElement("dialog"), f = document.createElement("form");
+      d.setAttribute("aria-label", "Sign in");
+      d.style.cssText = "position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:16px;box-sizing:border-box;background:var(--bg,#f3f5f9);color:var(--ink,#111827)";
+      f.style.cssText = "width:min(380px,100%);margin:12vh auto 0;box-sizing:border-box;background:var(--surface,#fff);border:1px solid var(--line,#e3e7ee);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:14px";
+      f.innerHTML = '<div><div style="font-size:19px;font-weight:700">Adv. Satish Pujara</div><div style="color:var(--muted,#6b7280)">Task Tracker</div></div>' +
+        '<input type="text" name="username" autocomplete="username" value="office" hidden>' +
+        '<label style="display:flex;flex-direction:column;gap:6px">Office password<input type="password" name="password" autocomplete="current-password" required maxlength="200" style="font-size:16px"></label>' +
+        '<div role="alert" style="color:var(--late,#b91c1c);font-size:13.5px;overflow-wrap:anywhere"></div><button type="submit" class="btn primary">Sign in</button>';
+      d.appendChild(f); document.body.appendChild(d);
+      var box = f.elements.password, msg = f.querySelector("[role=alert]"), btn = f.querySelector("button");
+      d.addEventListener("cancel", function (e) { e.preventDefault(); });
+      d.addEventListener("keydown", function (e) { if (e.key === "Escape") e.preventDefault(); });
+      d.addEventListener("close", function () { if (asking) d.showModal(); });
+      f.addEventListener("submit", function (e) {
+        e.preventDefault(); e.stopPropagation(); msg.textContent = ""; btn.disabled = true; btn.textContent = "Checking…";
+        within(20000, fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: box.value }), cache: "no-store" })
+          .then(function (r) { return r.json(); })).then(function (j) {
+            if (!j.pass) throw { shown: j.message || "Could not sign in. Please try again." };
+            setPass(j.pass); asking = null; d.remove(); ok();
+          }).catch(function (x) {
+            msg.textContent = (x && x.shown) || "Couldn't reach the tracker. Check the internet connection and try again.";
+            btn.disabled = false; btn.textContent = "Sign in"; box.select();
           });
+      });
+      d.showModal(); box.focus();
+    });
+    return asking;
+  }
+
+  /* ---------- one request to the data API; asks for the password when needed, then carries on ---------- */
+  function rest(method, query, body, prefer) {
+    if (!pass) return signIn().then(function () { return rest(method, query, body, prefer); });
+    var used = pass, headers = { "x-tracker-pass": used, Accept: "application/json" };
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (prefer) headers.Prefer = prefer;
+    return fetch("/sb/rest/v1/docs" + query, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" })
+      .then(function (r) {
+        return r.text().then(function (t) {
+          var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { /* not JSON */ }
+          if (r.ok) return j;
+          if (r.status === 401 && j && j.code === "signin") { if (pass === used) setPass(""); return rest(method, query, body, prefer); }
+          var err = new Error((j && j.message) || ("HTTP " + r.status + " " + t.slice(0, 80)));
+          err.status = r.status; err.pg = (j && j.code) || ""; throw err;
         });
-    };
+      });
   }
   function within(ms, promise) {
     return Promise.race([promise, new Promise(function (_, no) { setTimeout(function () { no(new Error("no answer in " + ms / 1000 + "s")); }, ms); })]);
@@ -187,24 +219,10 @@
 
   /* ---------- start ---------- */
   if (location.protocol === "file:") { done(null); return; }
-  getConfig().then(function (cfg) {
-    if (!cfg) {
-      showMessage("The database is not connected yet. Add SUPABASE_URL and SUPABASE_ANON_KEY in Vercel (Settings > Environment Variables), redeploy, then reload this page.");
-      return;
-    }
-    var notes = [];
-    function note(route, e) { notes.push(route + ": " + (e && e.pg ? e.pg + " " : "") + String((e && e.message) || e || "failed").slice(0, 140)); }
-    function details() { return " [Details for support: build " + BUILD + " | " + location.host + " | " + notes.join(" | ") + "]"; }
-    function tryRoute(base) {
-      var rest = makeRest(base, cfg.key);
-      return within(12000, rest("GET", "?select=id&collection=eq.config&offset=0&limit=1")).then(function () { return rest; });
-    }
-    // Through this site's own address first (works where supabase.co is blocked); straight to Supabase as the backup.
-    tryRoute(location.origin + "/sb")
-      .catch(function (e) { note("site route", e); return tryRoute(cfg.url.replace(/\/+$/, "")); })
-      .then(function (rest) { done({ rest: rest }); }, function (e) {
-        note("direct", e);
-        showMessage("Couldn't open the database. Check the internet connection and try again. If it keeps happening, send a screenshot of this message." + details());
-      });
+  (pass ? Promise.resolve() : signIn()).then(function () {
+    return rest("GET", "?select=id&collection=eq.config&offset=0&limit=1");
+  }).then(function () { done({ rest: rest }); }, function (e) {
+    showMessage("Couldn't open the database. Check the internet connection and try again. If it keeps happening, send a screenshot of this message. [Details for support: build " +
+      BUILD + " | " + location.host + " | " + (e && e.pg ? e.pg + " " : "") + String((e && e.message) || e || "failed").slice(0, 200) + "]");
   });
 })();
