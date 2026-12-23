@@ -798,10 +798,10 @@ textarea{resize:vertical;min-height:64px}
     var ck=Object.keys(tc).sort(function(a,b){return tc[b].length-tc[a].length}).slice(0,5);
     var sq=function(l){return'<div class="sq">'+l.slice().sort(function(a,b){return OPEN.indexOf(a.status)-OPEN.indexOf(b.status)}).map(function(t){return'<span class="s-'+t.status+'" title="'+esc(t.task+" · "+S[t.status])+'"></span>'}).join("")+"</div>"};
     $("dash").innerHTML=
+      '<div class="eyebrow">Status at a glance</div><div class="glance">'+glance.map(function(g,i){return'<button type="button" class="card s-'+g[0]+'" data-glance="'+gk[i]+'" aria-pressed="'+(gSel===gk[i])+'" title="Show these tasks"><span>'+g[1]+"</span><b>"+g[2]+"</b><small>"+g[3]+" ›</small></button>"}).join("")+"</div>"+glancePanel(glance,gk)+
       renewHtml()+'<div class="eyebrow">Money</div><div class="two">'+
         money(done,"₹ Yet to bill","Done · awaiting invoice",function(d){return ageCls(d,7,14)},"")+
         money(billed,"Yet to receive","Billed · awaiting payment",function(d){return d<=30?"g":d<=60?"a":d<=90?"r":"rr"},bar)+"</div>"+
-      '<div class="eyebrow">Status at a glance</div><div class="glance">'+glance.map(function(g,i){return'<button type="button" class="card s-'+g[0]+'" data-glance="'+gk[i]+'" aria-pressed="'+(gSel===gk[i])+'" title="Show these tasks"><span>'+g[1]+"</span><b>"+g[2]+"</b><small>"+g[3]+" ›</small></button>"}).join("")+"</div>"+glancePanel(glance,gk)+
       '<div class="wide"><div class="card"><h2>Pipeline <small>active vs closed</small></h2>'+
         '<div class="grp eyebrow">Active — '+open.length+" open</div>"+OPEN.map(function(s){return pl(s,mx)}).join("")+
         '<div class="grp eyebrow">Closed — '+(done.length+billed.length)+" not yet received</div>"+CLOSED.map(function(s){return pl(s,mc)}).join("")+"</div>"+
