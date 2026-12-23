@@ -115,6 +115,8 @@ h1{font-size:20px;margin:0;font-weight:700}
 .tools .lines{color:var(--muted);font-size:13px;margin-left:auto}
 .tw{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
 table{border-collapse:collapse;width:100%;min-width:1020px}
+#p-tasks table{min-width:1180px}
+td.prop{min-width:150px;max-width:260px;overflow-wrap:anywhere;white-space:pre-line}
 th{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:left;font-weight:600;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr:last-child td{border-bottom:0}
@@ -299,10 +301,11 @@ textarea{resize:vertical;min-height:64px}
       <div class="seg" id="viewSeg" role="group" aria-label="Show"><button type="button" data-view="open">Open</button><button type="button" data-view="closed">✓ Finished</button><button type="button" data-view="all">All</button></div>
     </div>
     <div class="tw"><table><thead>
-      <tr><th>#</th><th>Task <button type="button" class="plus rw" id="plusBtn" aria-label="Add new task" title="Add new task">+</button></th><th>Client</th><th>Person</th><th>Status</th><th>Due</th><th>Remarks</th><th></th></tr>
+      <tr><th>#</th><th>Task <button type="button" class="plus rw" id="plusBtn" aria-label="Add new task" title="Add new task">+</button></th><th>Client</th><th>Property</th><th>Person</th><th>Status</th><th>Due</th><th>Remarks</th><th></th></tr>
       <tr class="filt"><td><button type="button" class="x" id="fx" aria-label="Clear column filters" title="Clear column filters">✕</button></td>
         <td><select id="fType" aria-label="Filter by task"></select></td>
         <td><input type="search" id="fClient" placeholder="Search client…" aria-label="Search client"></td>
+        <td><input type="search" id="fProp" placeholder="Search property…" aria-label="Search property"></td>
         <td><select id="fPerson" aria-label="Filter by person"></select></td>
         <td><select id="fStatus" aria-label="Filter by status"></select></td>
         <td><select id="fDue" aria-label="Filter by due date"><option value="">All</option><option value="late">Overdue</option><option value="week">Next 7 days</option><option value="none">No due date</option></select></td>
@@ -310,6 +313,7 @@ textarea{resize:vertical;min-height:64px}
       <tr class="newrow rw" id="newRow" hidden><td class="n">new</td>
         <td><select id="nWork" aria-label="Work" style="margin-bottom:4px"><option value="">Select work</option><option>Revenue Work</option><option>Revenue Case</option><option>Criminal Case</option><option>Matrimonial Case</option><option>Civil Case</option><option>Notary Work</option><option>Title Search Report</option><option>Inquiry</option><option>Other Work</option></select><select id="nCat" aria-label="Revenue type" style="margin-bottom:4px" hidden></select><select id="nDoc" aria-label="Document" style="margin-bottom:4px" hidden></select><input id="nTask" list="typeList" maxlength="120" placeholder="Task, e.g. Sale Deed" aria-label="New task"></td>
         <td><input id="nClient" list="clientList" maxlength="120" placeholder="Client" aria-label="Client"></td>
+        <td><input id="nProp" maxlength="300" placeholder="Property" aria-label="Property details / name"></td>
         <td><select id="nPerson" aria-label="Assign To Staff"></select></td>
         <td><select id="nStatus" aria-label="Status"></select></td>
         <td><input id="nDue" type="date" aria-label="Due date"></td>
@@ -447,6 +451,7 @@ textarea{resize:vertical;min-height:64px}
       <label hidden>Document<select id="dDoc"></select></label>
       <label>Task<input id="dTask" required maxlength="120" list="typeList" placeholder="e.g. Sale Deed"></label>
       <label>Client<input id="dClient" maxlength="120" list="clientList" placeholder="Client or party name"></label>
+      <label>Property details / name<input id="dProp" maxlength="300" placeholder="e.g. Survey no. / flat no., scheme, village"></label>
       <label>Assign To Staff<select id="dPerson"></select></label>
       <label>Verified by Staff<select id="dVerify"></select></label>
       <label>Status<select id="dStatus"></select></label>
@@ -635,7 +640,7 @@ textarea{resize:vertical;min-height:64px}
 
   function norm(o,id){
     var st={todo:"not_started",doing:"in_progress",waiting:"on_hold"}[o.status]||o.status;if(!S[st])st="not_started";
-    return{id:id,task:o.task||o.matter||o.title||"Task",client:o.client||"",person:o.person||o.assignee||"",verifier:o.verifier||"",status:st,due:o.due||"",
+    return{id:id,task:o.task||o.matter||o.title||"Task",client:o.client||"",prop:o.prop||"",person:o.person||o.assignee||"",verifier:o.verifier||"",status:st,due:o.due||"",
       work:o.work||"",cat:o.cat||"",doc:o.doc||"",remarks:o.remarks!=null?o.remarks:(o.task?"":[o.title,o.notes].filter(Boolean).join(" · ")),hold:o.hold||"",cdet:o.cdet&&typeof o.cdet==="object"?o.cdet:{},lease:o.lease&&typeof o.lease==="object"?o.lease:null,stamp:o.stamp&&typeof o.stamp==="object"?o.stamp:null,tform:o.tform&&typeof o.tform==="object"&&o.tform.id?o.tform:null,inq:o.inq&&typeof o.inq==="object"?o.inq:null,panpdf:o.panpdf&&typeof o.panpdf==="object"&&o.panpdf.id?o.panpdf:null,aadhpdf:o.aadhpdf&&typeof o.aadhpdf==="object"&&o.aadhpdf.id?o.aadhpdf:null,smaster:o.smaster&&typeof o.smaster==="object"&&o.smaster.id?o.smaster:null,sfinal:o.sfinal&&typeof o.sfinal==="object"&&o.sfinal.id?o.sfinal:null,tsearch:o.tsearch&&typeof o.tsearch==="object"&&o.tsearch.id?o.tsearch:null,treport:o.treport&&typeof o.treport==="object"&&o.treport.id?o.treport:null,fee:+o.fee||0,pays:Array.isArray(o.pays)?o.pays.filter(function(p){return p&&+p.amt>0}):[],
       createdAt:o.createdAt||0,statusAt:o.statusAt||o.doneAt||o.createdAt||0,doneAt:o.doneAt||0,example:!!o.example};
   }
@@ -727,6 +732,8 @@ textarea{resize:vertical;min-height:64px}
   function paid(t){return(t.pays||[]).reduce(function(s,p){return s+(+p.amt||0)},0)}
   function dueOf(t){return t.status==="no_bill"?0:Math.max(0,t.fee-paid(t))}
   function payTxt(p){return p.mode+(p.mode==="Cash"?(p.by?" · received by "+p.by:""):(p.acct?" · "+p.acct:""))+(p.ref?" · "+p.ref:"")+(p.date?" · "+fmtD(p.date):"")}
+  /* Property shown for a task: what was typed, else the address already entered for a rent agreement. */
+  function propOf(t){return t.prop||(t.lease&&t.lease.prop)||""}
   function workLbl(t){return[t.work,t.cat].filter(Boolean).join(" · ")}
   function uniq(k){var s={};tasks.forEach(function(t){if(t[k])s[t[k]]=1});return Object.keys(s).sort(function(a,b){return a.localeCompare(b)})}
   function count(st){return tasks.filter(function(t){return t.status===st}).length}
@@ -818,9 +825,9 @@ textarea{resize:vertical;min-height:64px}
     var i=gk.indexOf(gSel);if(i<0)return"";
     var l=glanceList(gSel),td=ymd(new Date());
     return'<div class="card gpanel"><h2>'+esc(glance[i][1])+" <small>"+l.length+" task"+(l.length===1?"":"s")+'</small><span style="margin-left:auto;display:flex;gap:8px"><button type="button" class="btn small" data-glance-go="'+gSel+'">Open in Tasks →</button><button type="button" class="btn small" data-glance="'+gSel+'">Close ✕</button></span></h2>'+
-      (l.length?'<div class="tw"><table><thead><tr><th>#</th><th>Work / Task</th><th>Client</th><th>Person</th><th>Status</th><th>Due</th><th class="num">Pending</th></tr></thead><tbody>'+l.map(function(t,n){
+      (l.length?'<div class="tw"><table><thead><tr><th>#</th><th>Work / Task</th><th>Client</th><th>Property</th><th>Person</th><th>Status</th><th>Due</th><th class="num">Pending</th></tr></thead><tbody>'+l.map(function(t,n){
         var due=!isOpen(t)?'<span class="fin">✓ finished '+fmtT(t.doneAt||t.statusAt||Date.now())+"</span>":t.due?'<span class="due'+(t.due<td?" late":"")+'">'+fmtD(t.due)+(t.due<td?" · late":"")+"</span>":'<span class="added">added '+fmtT(t.createdAt||Date.now())+"</span>";
-        return'<tr data-id="'+esc(t.id)+'"><td class="n">'+(n+1)+"</td><td>"+(workLbl(t)?'<span class="wkl">'+esc(workLbl(t))+"</span>":"")+'<button type="button" class="tk" data-act="edit">'+esc(t.task)+"</button>"+(t.example?'<span class="tag">Example</span>':"")+"</td><td>"+esc(t.client||"—")+"</td><td>"+esc(t.person||"—")+
+        return'<tr data-id="'+esc(t.id)+'"><td class="n">'+(n+1)+"</td><td>"+(workLbl(t)?'<span class="wkl">'+esc(workLbl(t))+"</span>":"")+'<button type="button" class="tk" data-act="edit">'+esc(t.task)+"</button>"+(t.example?'<span class="tag">Example</span>':"")+"</td><td>"+esc(t.client||"—")+'</td><td class="prop">'+esc(propOf(t)||"—")+"</td><td>"+esc(t.person||"—")+
           '</td><td><span class="hold tint s-'+t.status+'" style="margin:0">'+S[t.status]+"</span></td><td>"+due+'</td><td class="num'+(dueOf(t)?" pendcell":"")+'">'+(dueOf(t)?inr(dueOf(t)):"—")+"</td></tr>"}).join("")+"</tbody></table></div>"
       :'<div class="empty" style="border-top:1px solid var(--line)">No tasks here right now.</div>')+"</div>";
   }
@@ -830,9 +837,9 @@ textarea{resize:vertical;min-height:64px}
       if(!isOpen(a))return(b.doneAt||b.statusAt||0)-(a.doneAt||a.statusAt||0);if(!!a.due!==!!b.due)return a.due?-1:1;if(a.due!==b.due)return a.due<b.due?-1:1;return(b.createdAt||0)-(a.createdAt||0)});
     var no=l.filter(isOpen).length,td=ymd(new Date());
     return'<div class="card gpanel"><h2>'+esc(wSel)+" <small>"+no+" open · "+(l.length-no)+' finished</small><span style="margin-left:auto;display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn small primary rw" data-assign="'+esc(wSel==="Unassigned"?"":wSel)+'">+ Assign task</button>'+(wSel!=="Unassigned"?'<button type="button" class="btn small" data-who-go="'+esc(wSel)+'">Open in Tasks →</button>':"")+'<button type="button" class="btn small" data-who="'+esc(wSel)+'">Close ✕</button></span></h2>'+
-      (l.length?'<div class="tw"><table><thead><tr><th>#</th><th>Work / Task</th><th>Client</th><th>Status</th><th>Due</th><th>Remarks</th><th class="num">Pending</th></tr></thead><tbody>'+l.map(function(t,n){
+      (l.length?'<div class="tw"><table><thead><tr><th>#</th><th>Work / Task</th><th>Client</th><th>Property</th><th>Status</th><th>Due</th><th>Remarks</th><th class="num">Pending</th></tr></thead><tbody>'+l.map(function(t,n){
         var due=!isOpen(t)?'<span class="fin">✓ finished '+fmtT(t.doneAt||t.statusAt||Date.now())+"</span>":t.due?'<span class="due'+(t.due<td?" late":"")+'">'+fmtD(t.due)+(t.due<td?" · late":"")+"</span>":'<span class="added">added '+fmtT(t.createdAt||Date.now())+"</span>";
-        return'<tr data-id="'+esc(t.id)+'"><td class="n">'+(n+1)+"</td><td>"+(workLbl(t)?'<span class="wkl">'+esc(workLbl(t))+"</span>":"")+'<button type="button" class="tk" data-act="edit">'+esc(t.task)+"</button>"+(t.example?'<span class="tag">Example</span>':"")+"</td><td>"+esc(t.client||"—")+
+        return'<tr data-id="'+esc(t.id)+'"><td class="n">'+(n+1)+"</td><td>"+(workLbl(t)?'<span class="wkl">'+esc(workLbl(t))+"</span>":"")+'<button type="button" class="tk" data-act="edit">'+esc(t.task)+"</button>"+(t.example?'<span class="tag">Example</span>':"")+"</td><td>"+esc(t.client||"—")+'</td><td class="prop">'+esc(propOf(t)||"—")+
           '</td><td><select class="st tint s-'+t.status+'" data-act="status" aria-label="Status">'+opts(OPEN.concat(CLOSED),t.status,S)+"</select></td><td>"+due+'</td><td class="rem">'+esc(t.remarks||(t.hold?"⏸ "+t.hold:"—"))+'</td><td class="num'+(dueOf(t)?" pendcell":"")+'">'+(dueOf(t)?inr(dueOf(t)):"—")+"</td></tr>"}).join("")+"</tbody></table></div>"
       :'<div class="empty" style="border-top:1px solid var(--line)">No work assigned yet. Use “+ Assign task”.</div>')+"</div>";
   }
@@ -858,18 +865,19 @@ textarea{resize:vertical;min-height:64px}
       if(x[0]==="fin")return'<button type="button" class="stat tint s-done" data-view="closed" aria-pressed="'+(F.view==="closed"&&!stv)+'"><span>'+x[2]+"</span><b>"+x[3]+"</b><small>"+x[4]+"</small></button>";
       return'<button type="button" class="stat tint s-'+x[1]+'" data-stat="'+x[0]+'" aria-pressed="'+(F.view==="open"&&stv===x[0])+'"><span>'+x[2]+"</span><b>"+x[3]+"</b>"+(x[4]?"<small>"+esc(x[4])+"</small>":"")+"</button>"}).join("");
     Array.prototype.forEach.call($("viewSeg").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.view===F.view))});
-    var q=$("q").value.trim().toLowerCase(),ty=$("fType").value,fc=$("fClient").value.trim().toLowerCase(),fr=$("fRem").value.trim().toLowerCase(),fd=$("fDue").value,ord=$("fOrder").value;
+    var q=$("q").value.trim().toLowerCase(),ty=$("fType").value,fc=$("fClient").value.trim().toLowerCase(),fp=$("fProp").value.trim().toLowerCase(),fr=$("fRem").value.trim().toLowerCase(),fd=$("fDue").value,ord=$("fOrder").value;
     var td=ymd(new Date()),wk=ymd(new Date(Date.now()+7*DAY));
     var list=tasks.filter(function(t){
       if(F.view==="open"&&!isOpen(t))return false;if(F.view==="closed"&&isOpen(t))return false;if(F.recent&&!(t.doneAt&&Date.now()-t.doneAt<F.recent*DAY))return false;
       if(stv&&t.status!==stv)return false;
       if(ty&&t.task!==ty)return false; if(pe&&t.person!==pe)return false;
       if(fc&&t.client.toLowerCase().indexOf(fc)<0)return false;
+      if(fp&&propOf(t).toLowerCase().indexOf(fp)<0)return false;
       if(fr&&(t.remarks+" "+t.hold).toLowerCase().indexOf(fr)<0)return false;
       if(fd==="late"&&!(t.due&&t.due<td))return false;
       if(fd==="week"&&!(t.due&&t.due>=td&&t.due<=wk))return false;
       if(fd==="none"&&t.due)return false;
-      if(q&&(t.work+" "+t.cat+" "+t.task+" "+t.client+" "+t.remarks+" "+t.hold+" "+t.person+" "+(t.verifier||"")+" "+(t.inq?[t.inq.mob,t.inq.why,t.inq.from,t.inq.src,t.inq.ref,t.inq.st].join(" "):"")+(t.stamp?" "+(t.stamp.no||"")+" "+(t.stamp.reg||""):"")).toLowerCase().indexOf(q)<0)return false;
+      if(q&&(t.work+" "+t.cat+" "+t.task+" "+t.client+" "+propOf(t)+" "+t.remarks+" "+t.hold+" "+t.person+" "+(t.verifier||"")+" "+(t.inq?[t.inq.mob,t.inq.why,t.inq.from,t.inq.src,t.inq.ref,t.inq.st].join(" "):"")+(t.stamp?" "+(t.stamp.no||"")+" "+(t.stamp.reg||""):"")).toLowerCase().indexOf(q)<0)return false;
       return true;
     }).sort(function(a,b){
       if(ord==="std"&&F.view!=="open"&&isOpen(a)!==isOpen(b))return isOpen(a)?-1:1;
@@ -880,11 +888,12 @@ textarea{resize:vertical;min-height:64px}
       return(b.createdAt||0)-(a.createdAt||0);
     });
     $("lines").innerHTML="<b>"+list.length+"</b> "+({open:"open",closed:"finished",all:""}[F.view]?{open:"open",closed:"finished",all:""}[F.view]+" ":"")+"line"+(list.length===1?"":"s")+(F.recent?" · last "+F.recent+" days":"");
-    if(!list.length){$("tBody").innerHTML='<tr><td colspan="8" class="empty">'+(tasks.length?"No tasks match this view. Use Clear to reset the filters.":"No tasks yet. Press + beside Task to fill in the first one.")+"</td></tr>";return}
+    if(!list.length){$("tBody").innerHTML='<tr><td colspan="9" class="empty">'+(tasks.length?"No tasks match this view. Use Clear to reset the filters.":"No tasks yet. Press + beside Task to fill in the first one.")+"</td></tr>";return}
     $("tBody").innerHTML=list.map(function(t,i){
       var due=!isOpen(t)?'<span class="fin">✓ finished '+fmtT(t.doneAt||t.statusAt||Date.now())+"</span>":t.due?'<span class="due'+(isOpen(t)&&t.due<td?" late":"")+'">'+fmtD(t.due)+(isOpen(t)&&t.due<td?" · late":"")+"</span>":'<span class="added">added '+fmtT(t.createdAt||Date.now())+"</span>";
       return'<tr data-id="'+esc(t.id)+'"><td class="n">'+(i+1)+'</td><td>'+(t.work?'<small class="wk">'+esc(t.work+(t.cat?" · "+t.cat:""))+"</small>":"")+'<button type="button" class="tk" data-act="edit">'+esc(t.task)+"</button>"+(t.stamp&&(t.stamp.amt||t.stamp.no||t.stamp.reg)?'<small class="wk">Stamp'+(t.stamp.amt?" "+inr(+t.stamp.amt):"")+(t.stamp.no?" · Stamp Regi. No. "+esc(t.stamp.no):"")+(t.stamp.reg?" · Notary Sr. No. "+esc(t.stamp.reg):"")+"</small>":"")+(t.inq?'<small class="wk">'+esc([t.inq.st||"Follow-up",t.inq.from,t.inq.src,t.inq.mob,t.inq.rate?"quoted "+inr(+t.inq.rate):""].filter(Boolean).join(" · "))+(t.inq.why?"<br>"+esc(t.inq.why):"")+"</small>":"")+(t.example?'<span class="tag">Example</span>':"")+(dueOf(t)>0&&paid(t)>0?'<span class="duebadge">'+inr(dueOf(t))+" due</span>":"")+"</td>"+
         "<td>"+(t.client?'<button type="button" class="tk" style="font-weight:400" data-act="client">'+esc(t.client)+"</button>":"—")+"</td>"+
+        '<td class="prop">'+esc(propOf(t)||"—")+"</td>"+
         '<td><select data-act="person" aria-label="Person"><option value="">Unassigned</option>'+opts(staffOnly(t.person),t.person)+"</select>"+(t.verifier?'<small class="wk" style="padding-left:6px">Verified by '+esc(t.verifier)+"</small>":"")+"</td>"+
         '<td><select class="st tint s-'+t.status+'" data-act="status" aria-label="Status">'+opts(OPEN.concat(CLOSED),t.status,S)+"</select></td>"+
         "<td>"+due+'</td><td class="rem">'+(t.remarks?esc(t.remarks):(t.hold?"":"—"))+(t.hold&&t.status==="on_hold"?'<span class="hold tint s-on_hold">⏸ '+esc(t.hold)+"</span>":"")+"</td>"+
@@ -902,12 +911,12 @@ textarea{resize:vertical;min-height:64px}
   }
   function setSt(v){setView("open",v)}
   function setView(view,v){F.view=view;F.recent=0;var sts=view==="open"?OPEN:view==="closed"?CLOSED:OPEN.concat(CLOSED);$("fStatus").innerHTML='<option value="">All</option>'+opts(sts,v||"",S);$("fStatus").value=v||"";render()}
-  function resetF(){F.view="open";F.recent=0;["q","fClient","fRem","fType","fPerson","fStatus","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";render()}
+  function resetF(){F.view="open";F.recent=0;["q","fClient","fProp","fRem","fType","fPerson","fStatus","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";render()}
   function saveNew(){
     var task=$("nTask").value.trim();if(!task){$("nTask").focus();return}
-    var t={id:uid("t"),work:$("nWork").value,cat:$("nCat").value,doc:$("nDoc").value,task:task,client:$("nClient").value.trim(),person:$("nPerson").value,status:$("nStatus").value||"not_started",due:$("nDue").value,
+    var t={id:uid("t"),work:$("nWork").value,cat:$("nCat").value,doc:$("nDoc").value,task:task,client:$("nClient").value.trim(),prop:$("nProp").value.trim(),person:$("nPerson").value,status:$("nStatus").value||"not_started",due:$("nDue").value,
       remarks:$("nRem").value.trim(),hold:"",fee:0,pays:[],createdAt:Date.now(),statusAt:Date.now(),doneAt:0,example:false};
-    ["nTask","nClient","nDue","nRem"].forEach(function(i){$(i).value=""});
+    ["nTask","nClient","nProp","nDue","nRem"].forEach(function(i){$(i).value=""});
     put(t,'added "'+task+'"'+(t.client?" · "+t.client:""));toast("Task added");$("nTask").focus();
   }
   function rFees(){
@@ -1009,7 +1018,7 @@ textarea{resize:vertical;min-height:64px}
     $("pAmt").value="";$("pRef").value="";$("pMode").value="";$("pDate").value=ymd(new Date());payMode();
     editing=t||null;$("dlgTitle").textContent=t?"Edit task":"New task";
     $("dStatus").innerHTML=opts(OPEN.concat(CLOSED),t?t.status:"not_started",S);
-    setWCD("d",t?t.work:"",t?t.cat:"",t?t.doc:"");$("dTask").dataset.auto="";$("dTask").value=t?t.task:"";$("dClient").value=t?t.client:"";staffSel($("dPerson"),"Unassigned",t?t.person:(who!=null?who:me),"");staffSel($("dVerify"),"Not verified yet",t?t.verifier||"":"",$("dPerson").value);
+    setWCD("d",t?t.work:"",t?t.cat:"",t?t.doc:"");$("dTask").dataset.auto="";$("dTask").value=t?t.task:"";$("dClient").value=t?t.client:"";$("dProp").value=t?t.prop||"":"";staffSel($("dPerson"),"Unassigned",t?t.person:(who!=null?who:me),"");staffSel($("dVerify"),"Not verified yet",t?t.verifier||"":"",$("dPerson").value);
     $("dDue").value=t?t.due:"";$("dFee").value=t&&t.fee?t.fee:"";$("dHold").value=t?t.hold:"";$("dRemarks").value=t?t.remarks:"";
     renewFrom=null;fillCD(cdOf(t));ooLock($("cdBox"));fillLS(t?t.lease:null);leaseVis();fillST(t?t.stamp:null);fillIQ(t?t.inq:null);TFS.forEach(function(x){tfCur[x[0]]=t&&t[x[1]]?t[x[1]]:null});tfNew=[];tfVis();$("cdBox").open=!t||!Object.keys(t.cdet||{}).length?!t:false;
     payList();$("dlg").showModal();
@@ -1054,7 +1063,7 @@ textarea{resize:vertical;min-height:64px}
     var t=editing?Object.assign({},editing):{id:uid("t"),createdAt:Date.now(),statusAt:Date.now(),doneAt:0,status:"",example:false};
     var s=$("dStatus").value;
     if(s!==t.status){t.statusAt=Date.now();if(OPEN.indexOf(s)>=0)t.doneAt=0;else if(!t.doneAt)t.doneAt=Date.now()}
-    t.work=$("dWork").value;t.cat=$("dCat").value;t.doc=$("dDoc").value;t.task=task;t.client=$("dClient").value.trim();t.person=$("dPerson").value.trim();t.verifier=$("dVerify").value.trim();t.status=s;t.due=$("dDue").value;
+    t.work=$("dWork").value;t.cat=$("dCat").value;t.doc=$("dDoc").value;t.task=task;t.client=$("dClient").value.trim();t.prop=$("dProp").value.trim();t.person=$("dPerson").value.trim();t.verifier=$("dVerify").value.trim();t.status=s;t.due=$("dDue").value;
     var before=(t.pays||[]).length;t.pays=dPays.slice();t.fee=Math.max(0,+$("dFee").value||0);t.hold=$("dHold").value.trim();t.remarks=$("dRemarks").value.trim();t.example=false;
     t.cdet=readObj(CDF);if(own!==true&&editing&&editing.cdet){if(editing.cdet.pan)t.cdet.pan=editing.cdet.pan;if(editing.cdet.aadh)t.cdet.aadh=editing.cdet.aadh}var L=readObj(LSF),oldL=editing&&editing.lease;
     t.lease=leaseVis()&&(L.prop||L.start||L.end)?L:null;var SP=readObj(STF);t.stamp=stVis()&&(SP.amt||SP.no||SP.reg)?SP:null;
@@ -1082,10 +1091,10 @@ textarea{resize:vertical;min-height:64px}
     if(x.dataset.norenew){var nt=find(x.dataset.norenew);if(!nt)return;if(!x.classList.contains("armed")){x.classList.add("armed");x.textContent="Sure? Tap again";return}
       var nn=Object.assign({},nt);nn.lease=Object.assign({},nt.lease,{closed:"not renewed"});put(nn,"closed renewal reminder for "+(nt.client||nt.task)+" (not renewed)");toast("Reminder closed");return}
     if(x.dataset.who!=null){wSel=wSel===x.dataset.who?null:x.dataset.who;render();return}
-    if(x.dataset.whoGo!=null){["q","fClient","fRem","fType","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";setView("all","");fill($("fPerson"),"All",staff(),x.dataset.whoGo);go("tasks");return}
+    if(x.dataset.whoGo!=null){["q","fClient","fProp","fRem","fType","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";setView("all","");fill($("fPerson"),"All",staff(),x.dataset.whoGo);go("tasks");return}
     if(x.dataset.assign!=null){openDlg(null,false,x.dataset.assign);return}
     if(x.dataset.glance){gSel=gSel===x.dataset.glance?"":x.dataset.glance;render();return}
-    if(x.dataset.glanceGo){var g=x.dataset.glanceGo.split(":");["q","fClient","fRem","fType","fPerson","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";setView(g[0],g[1]);F.recent=+g[2]||0;go("tasks");return}
+    if(x.dataset.glanceGo){var g=x.dataset.glanceGo.split(":");["q","fClient","fProp","fRem","fType","fPerson","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";setView(g[0],g[1]);F.recent=+g[2]||0;go("tasks");return}
     if(x.dataset.view){setView(x.dataset.view,"");return}
     if(x.dataset.stat!=null){setSt(F.view==="open"&&$("fStatus").value===x.dataset.stat?"":x.dataset.stat);return}
     if(x.dataset.rm){var k=x.dataset.rm;if(k==="types"&&!cfg.types.length)cfg.types=TYPES.slice();if(k==="accounts"&&!cfg.accounts.length)cfg.accounts=ACCTS.slice();cfg[k]=cfg[k].filter(function(v){return v!==x.dataset.v});saveCfg();return}
@@ -1105,7 +1114,7 @@ textarea{resize:vertical;min-height:64px}
     else if(a==="fee"){var m=Object.assign({},t);m.fee=Math.max(0,+e.target.value||0);if(m.fee!==t.fee){e.target.blur();put(m,'set fee '+inr(m.fee)+' on "'+t.task+'"')}}
   });
   document.addEventListener("focusout",function(){if(pending)setTimeout(render,0)});
-  ["q","cq","fClient","fRem"].forEach(function(i){$(i).addEventListener("input",render)});
+  ["q","cq","fClient","fProp","fRem"].forEach(function(i){$(i).addEventListener("input",render)});
   ["fType","fPerson","fOrder","fStatus","fDue"].forEach(function(i){$(i).addEventListener("change",render)});
   $("dPerson").addEventListener("change",function(){staffSel($("dVerify"),"Not verified yet",$("dVerify").value,this.value)});
   $("plusBtn").onclick=function(){var r=$("newRow");r.hidden=!r.hidden;if(!r.hidden){$("nPerson").value=me;$("nTask").focus()}};
@@ -1275,7 +1284,7 @@ textarea{resize:vertical;min-height:64px}
   ["lEnd","lRem"].forEach(function(i){$(i).addEventListener("input",lInfo)});
   $("dTask").addEventListener("input",leaseVis);["dDoc","dWork","dCat"].forEach(function(i){if($(i))$(i).addEventListener("change",function(){setTimeout(leaseVis,0)})});
   function renewOpen(o){
-    openDlg(null,false,o.person||"");setWCD("d",o.work,o.cat,o.doc);$("dTask").value=o.task;$("dClient").value=o.client||"";fillCD(cdOf(o));
+    openDlg(null,false,o.person||"");setWCD("d",o.work,o.cat,o.doc);$("dTask").value=o.task;$("dClient").value=o.client||"";$("dProp").value=o.prop||"";fillCD(cdOf(o));
     var L=Object.assign({},o.lease);delete L.closed;delete L.renewedBy;if(L.end){L.start=addDays(L.end,1);L.end=L.term?addMonths(L.start,+L.term):""}
     fillLS(L);leaseVis();renewFrom=o.id;$("dlgTitle").textContent="Renewal · "+(o.client||o.task);
   }
