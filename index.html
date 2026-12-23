@@ -624,7 +624,7 @@ textarea{resize:vertical;min-height:64px}
   var ACCTS=["Satish A/c","Neha A/c","Hasmukhbhai A/c"],DEF={types:null,accounts:ACCTS},dPays=[];
   var tasks=[],cfg={staff:[],types:[],accounts:[],sinfo:{},kroles:[],koffs:[]},acts=[],mode="loading",db=null,stale=false,chains={},editing=null,pending=false;
   var priv={},own=null,privOK=false;
-  var tab="dashboard",F={view:"open"},gSel="",wSel=null,me="";
+  var tab="dashboard",F={view:"open"},gSel="",gProp="",wSel=null,me="";
   try{me=localStorage.getItem(LS+"me")||""}catch(e){}
 
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -821,14 +821,18 @@ textarea{resize:vertical;min-height:64px}
         return'<button type="button" class="item" data-client="'+esc(c)+'"><span class="nm">'+esc(c)+"</span>"+sq(tc[c])+"<b>"+tc[c].length+"</b></button>"}).join("")+"</div>":'<div class="empty">No open tasks.</div>')+"</div>"+
       '<div class="card"><h2>Recent activity <button type="button" class="link" data-go="activity">View all →</button></h2><div style="margin-top:8px">'+actHtml(8)+"</div></div></div>";
   }
+  /* Property search in the Dashboard list: rows are hidden in place, so the box keeps its cursor while typing. */
+  function gHit(prop){var q=gProp.trim().toLowerCase();return!q||prop.toLowerCase().indexOf(q)>=0}
+  function gFilter(){var any=false;Array.prototype.forEach.call($("gBody").rows,function(r){var h=gHit(r.querySelector(".prop").textContent.replace(/^—$/,""));r.hidden=!h;any=any||h});$("gNone").hidden=any}
   function glancePanel(glance,gk){
     var i=gk.indexOf(gSel);if(i<0)return"";
     var l=glanceList(gSel),td=ymd(new Date());
     return'<div class="card gpanel"><h2>'+esc(glance[i][1])+" <small>"+l.length+" task"+(l.length===1?"":"s")+'</small><span style="margin-left:auto;display:flex;gap:8px"><button type="button" class="btn small" data-glance-go="'+gSel+'">Open in Tasks →</button><button type="button" class="btn small" data-glance="'+gSel+'">Close ✕</button></span></h2>'+
-      (l.length?'<div class="tw"><table><thead><tr><th>#</th><th>Work / Task</th><th>Client</th><th>Property</th><th>Person</th><th>Status</th><th>Due</th><th class="num">Pending</th></tr></thead><tbody>'+l.map(function(t,n){
+      (l.length?'<div class="tw"><table><thead><tr><th>#</th><th>Work / Task</th><th>Client</th><th>Property</th><th>Person</th><th>Status</th><th>Due</th><th class="num">Pending</th></tr>'+
+        '<tr class="filt"><td></td><td></td><td></td><td><input type="search" id="gProp" data-keep="1" placeholder="Search property…" aria-label="Search property" value="'+esc(gProp)+'"></td><td></td><td></td><td></td><td></td></tr></thead><tbody id="gBody">'+l.map(function(t,n){
         var due=!isOpen(t)?'<span class="fin">✓ finished '+fmtT(t.doneAt||t.statusAt||Date.now())+"</span>":t.due?'<span class="due'+(t.due<td?" late":"")+'">'+fmtD(t.due)+(t.due<td?" · late":"")+"</span>":'<span class="added">added '+fmtT(t.createdAt||Date.now())+"</span>";
-        return'<tr data-id="'+esc(t.id)+'"><td class="n">'+(n+1)+"</td><td>"+(workLbl(t)?'<span class="wkl">'+esc(workLbl(t))+"</span>":"")+'<button type="button" class="tk" data-act="edit">'+esc(t.task)+"</button>"+(t.example?'<span class="tag">Example</span>':"")+"</td><td>"+esc(t.client||"—")+'</td><td class="prop">'+esc(propOf(t)||"—")+"</td><td>"+esc(t.person||"—")+
-          '</td><td><span class="hold tint s-'+t.status+'" style="margin:0">'+S[t.status]+"</span></td><td>"+due+'</td><td class="num'+(dueOf(t)?" pendcell":"")+'">'+(dueOf(t)?inr(dueOf(t)):"—")+"</td></tr>"}).join("")+"</tbody></table></div>"
+        return'<tr data-id="'+esc(t.id)+'"'+(gHit(propOf(t))?"":" hidden")+'><td class="n">'+(n+1)+"</td><td>"+(workLbl(t)?'<span class="wkl">'+esc(workLbl(t))+"</span>":"")+'<button type="button" class="tk" data-act="edit">'+esc(t.task)+"</button>"+(t.example?'<span class="tag">Example</span>':"")+"</td><td>"+esc(t.client||"—")+'</td><td class="prop">'+esc(propOf(t)||"—")+"</td><td>"+esc(t.person||"—")+
+          '</td><td><span class="hold tint s-'+t.status+'" style="margin:0">'+S[t.status]+"</span></td><td>"+due+'</td><td class="num'+(dueOf(t)?" pendcell":"")+'">'+(dueOf(t)?inr(dueOf(t)):"—")+"</td></tr>"}).join("")+'</tbody></table></div><div class="empty" id="gNone"'+(l.some(function(t){return gHit(propOf(t))})?" hidden":"")+">No task here has this property.</div>"
       :'<div class="empty" style="border-top:1px solid var(--line)">No tasks here right now.</div>')+"</div>";
   }
   function whoPanel(){
@@ -1093,7 +1097,7 @@ textarea{resize:vertical;min-height:64px}
     if(x.dataset.who!=null){wSel=wSel===x.dataset.who?null:x.dataset.who;render();return}
     if(x.dataset.whoGo!=null){["q","fClient","fProp","fRem","fType","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";setView("all","");fill($("fPerson"),"All",staff(),x.dataset.whoGo);go("tasks");return}
     if(x.dataset.assign!=null){openDlg(null,false,x.dataset.assign);return}
-    if(x.dataset.glance){gSel=gSel===x.dataset.glance?"":x.dataset.glance;render();return}
+    if(x.dataset.glance){gProp="";gSel=gSel===x.dataset.glance?"":x.dataset.glance;render();return}
     if(x.dataset.glanceGo){var g=x.dataset.glanceGo.split(":");["q","fClient","fProp","fRem","fType","fPerson","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";setView(g[0],g[1]);F.recent=+g[2]||0;go("tasks");return}
     if(x.dataset.view){setView(x.dataset.view,"");return}
     if(x.dataset.stat!=null){setSt(F.view==="open"&&$("fStatus").value===x.dataset.stat?"":x.dataset.stat);return}
@@ -1113,6 +1117,7 @@ textarea{resize:vertical;min-height:64px}
     else if(a==="person"){var n=Object.assign({},t);n.person=e.target.value;put(n,'assigned "'+t.task+'" to '+(n.person||"nobody"))}
     else if(a==="fee"){var m=Object.assign({},t);m.fee=Math.max(0,+e.target.value||0);if(m.fee!==t.fee){e.target.blur();put(m,'set fee '+inr(m.fee)+' on "'+t.task+'"')}}
   });
+  document.addEventListener("input",function(e){if(e.target.id==="gProp"){gProp=e.target.value;gFilter()}});
   document.addEventListener("focusout",function(){if(pending)setTimeout(render,0)});
   ["q","cq","fClient","fProp","fRem"].forEach(function(i){$(i).addEventListener("input",render)});
   ["fType","fPerson","fOrder","fStatus","fDue"].forEach(function(i){$(i).addEventListener("change",render)});
