@@ -68,16 +68,25 @@
   });
 
   /* ---------- Settings: how to install ---------- */
+  var android = /Android/i.test(navigator.userAgent), dlg = el("appDlg"), now = el("appNow"), get = el("getApp");
   var ask = null, card = el("appCard"), how = el("appHow"), btn = el("appBtn");
   function show() {
-    if (standalone) { card.hidden = true; return; }
-    btn.hidden = !ask;
+    if (standalone) { card.hidden = get.hidden = true; return; }
+    btn.hidden = now.hidden = !ask;
     how.textContent = ask ? "Install the tracker on this device. It opens like any other app and is always up to date."
       : ios ? "On iPhone or iPad: open this site in Safari, tap the Share button, then “Add to Home Screen”."
       : "On Android: open this site in Chrome, tap the ⋮ menu, then “Install app” or “Add to Home screen”. On iPhone: open it in Safari, tap Share, then “Add to Home Screen”.";
   }
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); ask = e; show(); });
-  window.addEventListener("appinstalled", function () { ask = null; card.hidden = true; });
-  btn.onclick = function () { if (!ask) return; ask.prompt(); ask.userChoice.then(function () { ask = null; show(); }); };
+  window.addEventListener("appinstalled", function () { ask = null; card.hidden = get.hidden = true; if (dlg.open) dlg.close(); });
+  function install() { if (!ask) return; ask.prompt(); ask.userChoice.then(function (r) { ask = null; if (r && r.outcome === "accepted" && dlg.open) dlg.close(); show(); }); }
+  btn.onclick = install; now.onclick = install;
+
+  /* ---------- "Get app" at the top: installs at once on Android, otherwise shows the steps ---------- */
+  get.onclick = function () {
+    if (ask && android) { install(); return; }
+    el("appAnd").hidden = ios; el("appIos").hidden = android; el("appUrl").textContent = location.origin;
+    dlg.showModal();
+  };
   show();
 })();

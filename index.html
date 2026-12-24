@@ -243,7 +243,7 @@ td select option{background:var(--surface);color:var(--ink)}
 .del:hover,.del.armed{color:var(--late);border-color:var(--late)}
 .fincell{white-space:nowrap}.fincell .del{margin-left:6px}.fincell .del:first-child{margin-left:0}
 .pdfb{border:1px dashed var(--accent);background:none;border-radius:6px;cursor:pointer;color:var(--accent);padding:3px 7px;font-size:12px;font-weight:600}
-#syncBtn{background:color-mix(in srgb,var(--nav-ink) 12%,var(--nav));color:var(--nav-ink);border-color:color-mix(in srgb,var(--nav-ink) 30%,var(--nav))}#syncBtn:disabled{opacity:.6;cursor:default}
+#syncBtn,#getApp{background:color-mix(in srgb,var(--nav-ink) 12%,var(--nav));color:var(--nav-ink);border-color:color-mix(in srgb,var(--nav-ink) 30%,var(--nav))}#syncBtn:disabled{opacity:.6;cursor:default}
 .toastb{margin-left:8px;border:1px solid currentColor;background:none;color:inherit;border-radius:6px;padding:4px 9px;font-weight:600;cursor:pointer;pointer-events:auto}
 .pdfb.has{border-style:solid;background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .fee{width:96px;text-align:right;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
@@ -293,6 +293,7 @@ textarea{resize:vertical;min-height:64px}
 <header class="bar"><div class="in">
   <b>Adv. Satish Pujara</b><span class="sub">Task Tracker</span><span class="sp"></span>
   <select id="meSel" aria-label="Who is using the tracker"></select>
+  <button class="btn" id="getApp" type="button" title="Install the tracker app on a phone or computer">⬇ Get app</button>
   <button class="btn rw" id="syncBtn" type="button" title="Save new client folders and PDFs to the office PC now" aria-label="Sync to office PC">⟳<span> Sync to PC</span></button>
   <button class="btn primary rw" id="newBtn" type="button">+ New task</button>
 </div></header>
@@ -386,6 +387,15 @@ textarea{resize:vertical;min-height:64px}
     </div>
   </section>
 </main>
+
+<dialog id="appDlg"><form method="dialog">
+  <h2>Get the Task Tracker app</h2>
+  <button class="btn primary" id="appNow" type="button" hidden>Install on this device</button>
+  <div id="appAnd"><b>Android phone</b><ol style="margin:6px 0 0;padding-left:20px;line-height:1.7"><li>Open this site in <b>Chrome</b></li><li>Tap <b>⬇ Get app</b>, then <b>Install</b></li><li>If nothing opens, tap the <b>⋮</b> menu, then <b>Install app</b> or <b>Add to Home screen</b></li></ol></div>
+  <div id="appIos"><b>iPhone or iPad</b><ol style="margin:6px 0 0;padding-left:20px;line-height:1.7"><li>Open this site in <b>Safari</b></li><li>Tap the <b>Share</b> button (square with an arrow)</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b></li></ol></div>
+  <div style="color:var(--muted);font-size:13px">Site address: <b id="appUrl" style="overflow-wrap:anywhere;user-select:all"></b></div>
+  <div class="actions"><button class="btn" type="submit">Close</button></div>
+</form></dialog>
 
 <dialog id="idlg">
   <form id="iform" method="dialog">
