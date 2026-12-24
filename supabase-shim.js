@@ -5,7 +5,7 @@
    Requests are plain fetch calls, so the tracker also works in browsers that block cookies and site storage. */
 (function () {
   "use strict";
-  var BUILD = "9";
+  var BUILD = "10";
   var done, ready = new Promise(function (r) { done = r; });   // resolves {rest} or null
   var parts = {};
   window.claude = {
@@ -111,11 +111,13 @@
           if (data.length === 1000) { from += 1000; return page(); }
         });
       }
-      loading[name] = page().then(function () {
+      loading[name] = within(60000, page()).then(function () {
         loading[name] = null;
         if ((ver[name] || 0) !== v) return load(name);          // something was written meanwhile: read again
         var o = {}; rows.forEach(function (r) { o[r.id] = r.data; });
-        cache[name] = o; loaded[name] = true; emit(name);
+        // nothing changed: leave the page alone, so an open list or a "Sure?" button is not reset every 15 seconds
+        var same = loaded[name] && JSON.stringify(cache[name]) === JSON.stringify(o);
+        cache[name] = o; loaded[name] = true; if (!same) emit(name);
       }, function (e) {
         loading[name] = null;
         if (!loaded[name]) (subs[name] || []).forEach(function (s) { if (s.error) s.error(fail(e)); });
@@ -175,7 +177,7 @@
     }
 
     /* other people's changes: checked every 15 seconds, and whenever the tab is opened again */
-    function refresh() { if (document.visibilityState !== "hidden") Object.keys(subs).forEach(function (n) { if (loaded[n]) load(n); }); }
+    function refresh() { if (document.visibilityState !== "hidden") Object.keys(subs).forEach(function (n) { load(n); }); }   // also tries again what failed to load
     setInterval(refresh, 15000);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("online", refresh);

@@ -1,5 +1,5 @@
 // Passes database requests from the page on to Supabase, for networks that cannot reach supabase.co directly.
-// Only the data API (rest/v1) is passed on, with the caller's own public key; no secret key is added here.
+// Only the "docs" table (rest/v1/docs) is passed on, with the caller's own public key; no secret key is added here.
 function supabaseUrl(env) {
   var names = Object.keys(env);
   for (var i = 0; i < names.length; i++) if (/SUPABASE_URL$/.test(names[i]) && env[names[i]]) return env[names[i]].replace(/\/+$/, "");
@@ -16,7 +16,7 @@ module.exports = async function (req, res) {
     if (k === "p" || u.searchParams.getAll(k).indexOf(path) >= 0) u.searchParams.delete(k);
   });
   res.setHeader("Cache-Control", "no-store");
-  if (!base || !/^rest\/v1\//.test(path)) { res.status(404).json({ message: "not found" }); return; }
+  if (!base || path !== "rest/v1/docs") { res.status(404).json({ message: "not found" }); return; }
   var headers = {};
   PASS.forEach(function (h) { if (req.headers[h]) headers[h] = req.headers[h]; });
   var init = { method: req.method, headers: headers };

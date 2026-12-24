@@ -653,7 +653,7 @@ textarea{resize:vertical;min-height:64px}
 </dialog>
 
 <script src="supabase-shim.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous"></script>
 <script>
 (function(){
   var S={not_started:"Not Started",in_progress:"In Progress",on_hold:"On Hold",review:"Ready for Review",done:"Done",billed:"Billed",received:"Received",no_bill:"Not to Bill"};
@@ -664,14 +664,14 @@ textarea{resize:vertical;min-height:64px}
   var $=function(id){return document.getElementById(id)};
   var ACCTS=["Satish A/c","Neha A/c","Hasmukhbhai A/c"],DEF={types:null,accounts:ACCTS},dPays=[];
   var tasks=[],cfg={staff:[],types:[],accounts:[],sinfo:{},kroles:[],koffs:[]},acts=[],mode="loading",db=null,stale=false,chains={},editing=null,pending=false;
-  var priv={},own=null,privOK=false;
+  var priv={},own=null,privOK=false,cfgOK=false;
   var tab="dashboard",F={view:"open"},gSel="",gProp="",wSel=null,me="";
   try{me=localStorage.getItem(LS+"me")||""}catch(e){}
 
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
   var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  function fmtD(s){var p=s.split("-");return +p[2]+" "+MON[+p[1]-1]}
+  function fmtD(s){if(!s)return"—";var p=String(s).split("-");return +p[2]+" "+MON[+p[1]-1]}
   function fmtT(ts){var d=new Date(ts);return d.getDate()+" "+MON[d.getMonth()]}
   function age(ts){return ts?Math.max(0,Math.floor((Date.now()-ts)/DAY)):0}
   function inr(n){return"₹"+Math.round(n).toLocaleString("en-IN")}
@@ -682,7 +682,7 @@ textarea{resize:vertical;min-height:64px}
   function norm(o,id){
     var st={todo:"not_started",doing:"in_progress",waiting:"on_hold"}[o.status]||o.status;if(!S[st])st="not_started";
     return{id:id,task:o.task||o.matter||o.title||"Task",client:o.client||"",prop:o.prop||"",person:o.person||o.assignee||"",verifier:o.verifier||"",status:st,due:o.due||"",
-      work:o.work||"",cat:o.cat||"",doc:o.doc||"",remarks:o.remarks!=null?o.remarks:(o.task?"":[o.title,o.notes].filter(Boolean).join(" · ")),hold:o.hold||"",cdet:o.cdet&&typeof o.cdet==="object"?o.cdet:{},lease:o.lease&&typeof o.lease==="object"?o.lease:null,stamp:o.stamp&&typeof o.stamp==="object"?o.stamp:null,tform:o.tform&&typeof o.tform==="object"&&o.tform.id?o.tform:null,inq:o.inq&&typeof o.inq==="object"?o.inq:null,panpdf:o.panpdf&&typeof o.panpdf==="object"&&o.panpdf.id?o.panpdf:null,aadhpdf:o.aadhpdf&&typeof o.aadhpdf==="object"&&o.aadhpdf.id?o.aadhpdf:null,smaster:o.smaster&&typeof o.smaster==="object"&&o.smaster.id?o.smaster:null,sfinal:o.sfinal&&typeof o.sfinal==="object"&&o.sfinal.id?o.sfinal:null,tsearch:o.tsearch&&typeof o.tsearch==="object"&&o.tsearch.id?o.tsearch:null,treport:o.treport&&typeof o.treport==="object"&&o.treport.id?o.treport:null,finalpdf:o.finalpdf&&typeof o.finalpdf==="object"&&o.finalpdf.id?o.finalpdf:null,fee:+o.fee||0,pays:Array.isArray(o.pays)?o.pays.filter(function(p){return p&&+p.amt>0}):[],
+      work:o.work||"",cat:o.cat||"",doc:o.doc||"",remarks:o.remarks!=null?o.remarks:(o.task?"":[o.title,o.notes].filter(Boolean).join(" · ")),hold:o.hold||"",cdet:o.cdet&&typeof o.cdet==="object"?o.cdet:{},lease:o.lease&&typeof o.lease==="object"?o.lease:null,stamp:o.stamp&&typeof o.stamp==="object"?o.stamp:null,tform:o.tform&&typeof o.tform==="object"&&o.tform.id?o.tform:null,inq:o.inq&&typeof o.inq==="object"?o.inq:null,panpdf:o.panpdf&&typeof o.panpdf==="object"&&o.panpdf.id?o.panpdf:null,aadhpdf:o.aadhpdf&&typeof o.aadhpdf==="object"&&o.aadhpdf.id?o.aadhpdf:null,smaster:o.smaster&&typeof o.smaster==="object"&&o.smaster.id?o.smaster:null,sfinal:o.sfinal&&typeof o.sfinal==="object"&&o.sfinal.id?o.sfinal:null,tsearch:o.tsearch&&typeof o.tsearch==="object"&&o.tsearch.id?o.tsearch:null,treport:o.treport&&typeof o.treport==="object"&&o.treport.id?o.treport:null,finalpdf:o.finalpdf&&typeof o.finalpdf==="object"&&o.finalpdf.id?o.finalpdf:null,inv:o.inv&&typeof o.inv==="object"&&o.inv.no?o.inv:null,fee:+o.fee||0,pays:Array.isArray(o.pays)?o.pays.filter(function(p){return p&&+p.amt>0}):[],
       createdAt:o.createdAt||0,statusAt:o.statusAt||o.doneAt||o.createdAt||0,doneAt:o.doneAt||0,example:!!o.example};
   }
   function body(t){var b=Object.assign({},t);delete b.id;if(b.cdet&&(b.cdet.pan||b.cdet.aadh)&&own){b.cdet=Object.assign({},b.cdet);delete b.cdet.pan;delete b.cdet.aadh}return b}
@@ -691,7 +691,7 @@ textarea{resize:vertical;min-height:64px}
   function pSet(id,o){
     if(!own)return;var has=o&&Object.keys(o).length;if(!has&&!priv[id])return;
     if(has)priv[id]=o;else delete priv[id];
-    if(mode==="db")chain("p_"+id,function(){var r=db.collection("private").doc(id);return has?r.set(o):r.delete()});else lsSet("p",priv);
+    if(db)chain("p_"+id,function(){var r=db.collection("private").doc(id);return has?r.set(o):r.delete()});else lsSet("p",priv);
   }
   function taskPriv(t){if(!own||!t.cdet)return;var o={};if(t.cdet.pan)o.pan=t.cdet.pan;if(t.cdet.aadh)o.aadh=t.cdet.aadh;
     if(o.pan||o.aadh||priv["t_"+t.id])pSet("t_"+t.id,o);t.cdet=Object.assign({},t.cdet);delete t.cdet.pan;delete t.cdet.aadh}
@@ -720,7 +720,7 @@ textarea{resize:vertical;min-height:64px}
   function log(text){
     var a={id:uid("a"),at:Date.now(),text:text};
     acts.unshift(a);
-    if(mode==="db"){
+    if(db){
       chain(a.id,function(){return db.collection("activity").doc(a.id).set({at:a.at,text:a.text})});
       if(acts.length>150){var old=acts[acts.length-1].id;chain(old,function(){return db.collection("activity").doc(old).delete()})}
     }else{acts=acts.slice(0,150);lsSet("a",acts)}
@@ -728,22 +728,25 @@ textarea{resize:vertical;min-height:64px}
   function put(t,msg){
     var saved=Promise.resolve(true);taskPriv(t);
     var i=tasks.findIndex(function(x){return x.id===t.id});if(i<0)tasks.push(t);else tasks[i]=t;
-    if(mode==="db")saved=chain(t.id,function(){return db.collection("tasks").doc(t.id).set(body(t))});else lsSet("t",tasks);
+    if(db)saved=chain(t.id,function(){return db.collection("tasks").doc(t.id).set(body(t))});else lsSet("t",tasks);
     if(msg)log((me||"Someone")+" "+msg);
     render();return saved;
   }
   function del(t){
     if(own!==true){toast("Only the owner can delete tasks.");return}
     tasks=tasks.filter(function(x){return x.id!==t.id});pSet("t_"+t.id,null);
-    if(mode==="db")chain(t.id,function(){return db.collection("tasks").doc(t.id).delete()}).then(function(ok){if(ok)TFS.forEach(function(x){if(t[x[1]])tfDrop(t[x[1]])})});else lsSet("t",tasks);
+    if(db)chain(t.id,function(){return db.collection("tasks").doc(t.id).delete()}).then(function(ok){if(ok)TFS.forEach(function(x){if(t[x[1]])tfDrop(t[x[1]])})});else lsSet("t",tasks);
     if(!t.example)log((me||"Someone")+' deleted "'+t.task+'"'+(t.client?" · "+t.client:""));
     render();
   }
+  /* the lists and staff details are saved as one record, so never save them before the saved ones have been read */
+  function notReady(){if(!db||(cfgOK&&privOK))return false;toast("Settings are still loading. Please try again in a moment.");return true}
   function saveCfg(){
-    if(mode==="db")chain("cfg",function(){return db.doc("config/main").set({staff:cfg.staff,types:cfg.types,accounts:cfg.accounts,sinfo:sinfoShared(),kroles:cfg.kroles||[],koffs:cfg.koffs||[]})});else lsSet("c",Object.assign({},cfg,{sinfo:sinfoShared()}));
+    if(db&&!cfgOK){toast("Settings are still loading. Please try again in a moment.");return}
+    if(db)chain("cfg",function(){return db.doc("config/main").set({staff:cfg.staff,types:cfg.types,accounts:cfg.accounts,sinfo:sinfoShared(),kroles:cfg.kroles||[],koffs:cfg.koffs||[]})});else lsSet("c",Object.assign({},cfg,{sinfo:sinfoShared()}));
     render();
   }
-  function startLocal(){mode="local";own=true;priv=lsGet("p",{});tasks=lsGet("t",[]).map(function(o){return norm(o,o.id)});cfg=Object.assign({staff:[],types:[],accounts:[],sinfo:{},kroles:[],koffs:[]},lsGet("c",{}));acts=lsGet("a",[]);exps=lsGet("x",[]);kons=lsGet("k",[]);render()}
+  function startLocal(){db=null;mode="local";own=true;priv=lsGet("p",{});tasks=lsGet("t",[]).map(function(o){return norm(o,o.id)});cfg=Object.assign({staff:[],types:[],accounts:[],sinfo:{},kroles:[],koffs:[]},lsGet("c",{}));acts=lsGet("a",[]);exps=lsGet("x",[]);kons=lsGet("k",[]);render()}
   function boot(){
     render();
     if(!window.claude||!window.claude.use){startLocal();return}
@@ -751,16 +754,16 @@ textarea{resize:vertical;min-height:64px}
     window.claude.use("db").then(function(d){
       if(!d){startLocal();return}
       db=d;
-      var timer=setTimeout(function(){stale=true;if(mode==="loading")mode="db";render()},10000);
+      var timer=setTimeout(function(){stale=true;render()},10000);
       db.collection("tasks").onSnapshot(function(snap){
         mode="db";tasks=snap.docs.map(function(x){return norm(x.data(),x.id)});
         if(!snap.metadata.fromCache){clearTimeout(timer);stale=false}
         render();
-      },function(){clearTimeout(timer);if(mode==="loading")startLocal();else{stale=true;render()}});
+      },function(){clearTimeout(timer);stale=true;render()});
       db.collection("private").onSnapshot(function(snap){var o={};snap.docs.forEach(function(x){o[x.id]=x.data()});priv=o;privOK=true;render()},function(){privOK=false});
       db.collection("contacts").onSnapshot(function(snap){kons=snap.docs.map(function(x){return Object.assign({},x.data(),{id:x.id})});render()},function(){});
       db.collection("expenses").onSnapshot(function(snap){exps=snap.docs.map(function(x){return Object.assign({},x.data(),{id:x.id})});render()},function(){});
-      db.doc("config/main").onSnapshot(function(s){var o=s.exists?s.data():{};cfg={staff:(o.staff||[]).slice(),types:(o.types||[]).slice(),accounts:(o.accounts||[]).slice(),kroles:(o.kroles||[]).slice(),koffs:(o.koffs||[]).slice(),sinfo:Object.assign({},o.sinfo||{})};render()},function(){});
+      db.doc("config/main").onSnapshot(function(s){cfgOK=true;var o=s.exists?s.data():{};cfg={staff:(o.staff||[]).slice(),types:(o.types||[]).slice(),accounts:(o.accounts||[]).slice(),kroles:(o.kroles||[]).slice(),koffs:(o.koffs||[]).slice(),sinfo:Object.assign({},o.sinfo||{})};render()},function(){});
       db.collection("activity").orderBy("at","desc").limit(150).onSnapshot(function(snap){
         acts=snap.docs.map(function(x){var o=x.data();return{id:x.id,at:o.at,text:o.text}});render();
       },function(){});
@@ -802,7 +805,7 @@ textarea{resize:vertical;min-height:64px}
     fill($("meSel"),"I am…",staff(),me);
     var eg=tasks.filter(function(t){return t.example}).length,n=[];
     if(eg)n.push("<span>"+eg+" example task"+(eg>1?"s are":" is")+' shown so you can see how the tracker works. They are not real clients.</span><button type="button" class="btn small rw oonly" id="clearEg">Remove examples</button>');
-    if(mode==="local")n.push("<span>Sign in to claude.ai to see the firm's shared tracker. Tasks added now are saved on this device only.</span>");
+    if(mode==="local")n.push("<span>The shared tracker is not connected. Tasks added now are saved on this device only.</span>");
     if(stale)n.push("<span>Can't reach the tracker right now. What you see may be out of date.</span>");
     $("note").hidden=!n.length;$("note").innerHTML=n.join("");
     $("typeList").innerHTML=types().map(function(v){return'<option value="'+esc(v)+'">'}).join("");
@@ -1058,6 +1061,7 @@ textarea{resize:vertical;min-height:64px}
   $("dFee").addEventListener("input",payList);
   $("dPays").addEventListener("click",function(e){var b=e.target.closest("[data-rmpay]");if(b){dPays.splice(+b.dataset.rmpay,1);payList()}});
   function openDlg(t,toPay,who){
+    dlgNo++;tfBusy=false;
     dPays=t?(t.pays||[]).map(function(p){return Object.assign({},p)}):[];
     $("pAcct").innerHTML='<option value="">Received in account…</option>'+opts(accounts(),"");
     $("pBy").innerHTML='<option value="">Cash received by…</option>'+opts(["Owner (Adv. Satish Pujara)"].concat(staff()),"");
@@ -1087,7 +1091,7 @@ textarea{resize:vertical;min-height:64px}
     b.disabled=true;toast("Asking the office PC to sync…",25000);
     sync.doc("request").set({id:id,at:Date.now(),by:me||""}).then(function(){setTimeout(look,1500)},function(e){b.disabled=false;writeErr(e)})};
   /* Title form PDF (Title Search Report): the file is kept in the database in pieces, apart from the task itself */
-  var TFS=[["tf","tform","tfRow"],["ts","tsearch","tfRow"],["tr","treport","tfRow"],["sm","smaster","sdRow"],["sf","sfinal","sdRow"],["pp","panpdf","idRow"],["ap","aadhpdf","idRow"],["fd","finalpdf","fdRow"]],tfCur={},tfNew=[],tfBusy=false,TFMAX=15*1024*1024,TFPART=2400000,filesP=null;
+  var TFS=[["tf","tform","tfRow"],["ts","tsearch","tfRow"],["tr","treport","tfRow"],["sm","smaster","sdRow"],["sf","sfinal","sdRow"],["pp","panpdf","idRow"],["ap","aadhpdf","idRow"],["fd","finalpdf","fdRow"]],tfCur={},tfNew=[],tfBusy=false,dlgNo=0,TFMAX=15*1024*1024,TFPART=2400000,filesP=null;
   function tfStore(){return filesP||(filesP=window.claude&&window.claude.use?window.claude.use("files"):Promise.resolve(null))}
   function tfSize(n){return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
   function tfVis(){var sd=/sale\s*deed/i,want={idRow:$("dWork").value!=="Inquiry",tfRow:$("dWork").value==="Title Search Report",sdRow:$("dWork").value!=="Inquiry"&&(sd.test($("dTask").value)||sd.test($("dDoc").value))},on=false;want.fdRow=$("dWork").value!=="Inquiry"&&!want.tfRow&&!want.sdRow;
@@ -1131,29 +1135,40 @@ textarea{resize:vertical;min-height:64px}
   $(p+"Del").onclick=function(){tfCur[p]=null;tfVis()};
   $(p+"File").addEventListener("change",function(){var file=this.files&&this.files[0];this.value="";if(!file)return;
     var bad=tfBad(file);if(bad){toast(bad);return}
-    tfBusy=true;tfVis();$(p+"Info").textContent="Uploading "+file.name+"…";
-    tfSend(file,function(n){$(p+"Info").textContent="Uploading "+file.name+"… "+n+"%"})
-      .then(function(f){tfBusy=false;tfNew.push(f);tfCur[p]=f;tfVis();toast("PDF attached. Press Save task to keep it.")},function(m){tfBusy=false;tfVis();toast(m)})})});
+    var no=dlgNo;tfBusy=true;tfVis();$(p+"Info").textContent="Uploading "+file.name+"…";
+    tfSend(file,function(n){if(no===dlgNo)$(p+"Info").textContent="Uploading "+file.name+"… "+n+"%"})
+      .then(function(f){if(no!==dlgNo||!$("dlg").open){tfDrop(f);if(no===dlgNo)tfBusy=false;return}tfBusy=false;tfNew.push(f);tfCur[p]=f;tfVis();toast("PDF attached. Press Save task to keep it.")},function(m){if(no!==dlgNo)return;tfBusy=false;tfVis();toast(m)})})});
   $("dWork").addEventListener("change",tfVis);
   $("dlg").addEventListener("close",function(){tfNew.forEach(function(f){if(tfKeep.indexOf(f.id)<0)tfDrop(f)});tfNew=[];tfKeep=[]});
   var tfKeep=[];
+  function payKey(p){return[p.at||"",p.amt,p.date,p.mode,p.acct,p.by,p.ref].join("|")}
+  /* The form was filled from "was". Boxes not changed here take what is saved now ("live"), and payments others added meanwhile are kept. */
+  function keepLive(t,was,live){
+    if(!was||!live||live===was)return t;
+    var same=function(a,b){return JSON.stringify(a==null?"":a)===JSON.stringify(b==null?"":b)};
+    var had=(was.pays||[]).map(payKey),mine=t.pays.map(payKey),now=(live.pays||[]).map(payKey),st=t.status!==was.status;
+    var pays=t.pays.filter(function(p){var k=payKey(p);return had.indexOf(k)<0||now.indexOf(k)>=0}).concat((live.pays||[]).filter(function(p){var k=payKey(p);return had.indexOf(k)<0&&mine.indexOf(k)<0}));
+    Object.keys(live).forEach(function(k){if(k==="pays"||(st&&(k==="status"||k==="statusAt"||k==="doneAt")))return;if(same(t[k],was[k]))t[k]=live[k]});
+    t.pays=pays;return t;
+  }
   $("form").addEventListener("submit",function(e){
     e.preventDefault();var task=$("dTask").value.trim();if(!task)return;
+    if(tfBusy){toast("Please wait, the PDF is still uploading.");return}
     if(!addPay(true))return;
     var t=editing?Object.assign({},editing):{id:uid("t"),createdAt:Date.now(),statusAt:Date.now(),doneAt:0,status:"",example:false};
     var s=$("dStatus").value;
     if(s!==t.status){t.statusAt=Date.now();if(OPEN.indexOf(s)>=0)t.doneAt=0;else if(!t.doneAt)t.doneAt=Date.now()}
     t.work=$("dWork").value;t.cat=$("dCat").value;t.doc=$("dDoc").value;t.task=task;t.client=$("dClient").value.trim();t.prop=$("dProp").value.trim();t.person=$("dPerson").value.trim();t.verifier=$("dVerify").value.trim();t.status=s;t.due=$("dDue").value;
-    var before=(t.pays||[]).length;t.pays=dPays.slice();t.fee=Math.max(0,+$("dFee").value||0);t.hold=$("dHold").value.trim();t.remarks=$("dRemarks").value.trim();t.example=false;
+    var had=(t.pays||[]).map(payKey);t.pays=dPays.slice();t.fee=Math.max(0,+$("dFee").value||0);t.hold=$("dHold").value.trim();t.remarks=$("dRemarks").value.trim();t.example=false;
     t.cdet=readObj(CDF);if(own!==true&&editing&&editing.cdet){if(editing.cdet.pan)t.cdet.pan=editing.cdet.pan;if(editing.cdet.aadh)t.cdet.aadh=editing.cdet.aadh}var L=readObj(LSF),oldL=editing&&editing.lease;
     t.lease=leaseVis()&&(L.prop||L.start||L.end)?L:null;var SP=readObj(STF);t.stamp=stVis()&&(SP.amt||SP.no||SP.reg)?SP:null;
-    if(tfBusy){toast("Please wait, the PDF is still uploading.");return}
     t.inq=iqVis()?readObj(IQF):null;if(t.inq&&t.inq.mob&&!t.cdet.mob)t.cdet.mob=t.inq.mob;
     /* a PDF box not touched here keeps what is saved now, so a PDF added meanwhile by someone else is not lost; replaced files go only after the task is saved */
     var live=editing&&find(editing.id),gone=[];
     TFS.forEach(function(x){var c=tfCur[x[0]],oldF=editing&&editing[x[1]];if(live&&(c?c.id:"")===(oldF?oldF.id:"")){t[x[1]]=live[x[1]];return}t[x[1]]=c;if(c)tfKeep.push(c.id);if(oldF)gone.push(oldF)});
     if(t.lease&&oldL&&oldL.closed&&oldL.end===t.lease.end){t.lease.closed=oldL.closed;if(oldL.renewedBy)t.lease.renewedBy=oldL.renewedBy}
-    t.pays.slice(before).forEach(function(p){log((me||"Someone")+" recorded "+inr(+p.amt)+" "+payTxt(p)+' for "'+t.task+'"'+(t.client?" · "+t.client:""))});
+    t.pays.filter(function(p){return had.indexOf(payKey(p))<0}).forEach(function(p){log((me||"Someone")+" recorded "+inr(+p.amt)+" "+payTxt(p)+' for "'+t.task+'"'+(t.client?" · "+t.client:""))});
+    t=keepLive(t,editing,live);
     $("dlg").close();put(t,(editing?"edited":"added")+' "'+t.task+'"'+(t.client?" · "+t.client:"")).then(function(ok){if(ok)gone.forEach(tfDrop)});toast(editing?"Task updated":"Task added");
     if(renewFrom){var o=find(renewFrom);renewFrom=null;if(o&&o.lease){var on=Object.assign({},o);on.lease=Object.assign({},o.lease,{closed:"renewed",renewedBy:t.id});put(on,"marked "+(o.client||o.task)+" agreement as renewed")}}
   });
@@ -1179,7 +1194,7 @@ textarea{resize:vertical;min-height:64px}
     if(x.dataset.glanceGo){var g=x.dataset.glanceGo.split(":");["q","fClient","fProp","fRem","fType","fPerson","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";setView(g[0],g[1]);F.recent=+g[2]||0;go("tasks");return}
     if(x.dataset.view){setView(x.dataset.view,"");return}
     if(x.dataset.stat!=null){setSt(F.view==="open"&&$("fStatus").value===x.dataset.stat?"":x.dataset.stat);return}
-    if(x.dataset.rm){var k=x.dataset.rm;if(k==="types"&&!cfg.types.length)cfg.types=TYPES.slice();if(k==="accounts"&&!cfg.accounts.length)cfg.accounts=ACCTS.slice();cfg[k]=cfg[k].filter(function(v){return v!==x.dataset.v});saveCfg();return}
+    if(x.dataset.rm){if(notReady())return;var k=x.dataset.rm;if(k==="types"&&!cfg.types.length)cfg.types=TYPES.slice();if(k==="accounts"&&!cfg.accounts.length)cfg.accounts=ACCTS.slice();cfg[k]=cfg[k].filter(function(v){return v!==x.dataset.v});saveCfg();return}
     if(x.dataset.client&&!x.dataset.act){$("fClient").value=x.dataset.client;setSt("");go("tasks");return}
     var r=x.closest("tr"),t=r&&find(r.dataset.id),a=x.dataset.act;if(!t)return;
     if(a==="edit")openDlg(t);
@@ -1208,7 +1223,7 @@ textarea{resize:vertical;min-height:64px}
   $("fx").onclick=resetF;
   
   $("clearBtn").onclick=resetF;
-  function addCfg(k,inp){return function(e){e.preventDefault();var v=$(inp).value.trim();if(!v)return;if(k==="types"&&!cfg.types.length)cfg.types=TYPES.slice();if(k==="accounts"&&!cfg.accounts.length)cfg.accounts=ACCTS.slice();if(cfg[k].indexOf(v)<0)cfg[k].push(v);$(inp).value="";saveCfg()}}
+  function addCfg(k,inp){return function(e){e.preventDefault();var v=$(inp).value.trim();if(!v||notReady())return;if(k==="types"&&!cfg.types.length)cfg.types=TYPES.slice();if(k==="accounts"&&!cfg.accounts.length)cfg.accounts=ACCTS.slice();if(cfg[k].indexOf(v)<0)cfg[k].push(v);$(inp).value="";saveCfg()}}
   $("staffForm").addEventListener("submit",addCfg("staff","staffIn"));
   $("typeForm").addEventListener("submit",addCfg("types","typeIn"));
   $("acctForm").addEventListener("submit",addCfg("accounts","acctIn"));
@@ -1220,9 +1235,9 @@ textarea{resize:vertical;min-height:64px}
   /* ---------- IMP contacts ---------- */
   var kons=[],kEdit=null,KF=[["name","kName"],["role","kRole"],["office","kOffice"],["place","kPlace"],["mob","kMob"],["mob2","kMob2"],["time","kTime"],["staff","kStaff"],["next","kNext"],["note","kNote"]];
   function kPut(k,msg){var i=kons.findIndex(function(x){return x.id===k.id});if(i<0)kons.push(k);else kons[i]=k;var b=Object.assign({},k);delete b.id;
-    if(mode==="db")chain(k.id,function(){return db.collection("contacts").doc(k.id).set(b)});else lsSet("k",kons);if(msg)log((me||"Someone")+" "+msg);render()}
+    if(db)chain(k.id,function(){return db.collection("contacts").doc(k.id).set(b)});else lsSet("k",kons);if(msg)log((me||"Someone")+" "+msg);render()}
   function kDelete(k){if(own!==true){toast("Only the owner can delete contacts.");return}kons=kons.filter(function(x){return x.id!==k.id});
-    if(mode==="db")chain(k.id,function(){return db.collection("contacts").doc(k.id).delete()});else lsSet("k",kons);log((me||"Someone")+" deleted contact "+k.name);render()}
+    if(db)chain(k.id,function(){return db.collection("contacts").doc(k.id).delete()});else lsSet("k",kons);log((me||"Someone")+" deleted contact "+k.name);render()}
   var KROLES=["Mamlatdar","Dy. Mamlatdar","Sub Registrar","Talati","Circle Officer","City Survey Superintendent","Clerk","Peon","Court Clerk","Bailiff","Stamp Vendor","Typist","Bank Manager"];
   var KOFFS=["Mamlatdar Office","Sub Registrar Office","City Survey Office","Collector Office","Prant Office","Talati Office","AUDA / Municipal Corporation","District Court","Civil Court","Family Court","Police Station","Bank"];
   function kList(def,extra,key){var o={},l=[];def.concat(extra||[],kons.map(function(k){return k[key]||""})).forEach(function(v){v=String(v).trim();if(v&&!o[v.toLowerCase()]){o[v.toLowerCase()]=1;l.push(v)}});return l}
@@ -1244,7 +1259,7 @@ textarea{resize:vertical;min-height:64px}
     if($("kRoleSel").value==="__new"&&!$("kRole").value.trim()){$("kRole").focus();toast("Type the new designation");return}
     if($("kOfficeSel").value==="__new"&&!$("kOffice").value.trim()){$("kOffice").focus();toast("Type the new office");return}
     $("kRole").value=kVal($("kRoleSel"),$("kRole"));$("kOffice").value=kVal($("kOfficeSel"),$("kOffice"));
-    var ass=$("kStaff").value,prevS=kEdit&&kEdit.staff||"";var nr=kRemember("kroles",$("kRole").value.trim(),KROLES),no=kRemember("koffs",$("kOffice").value.trim(),KOFFS);if(nr||no)saveCfg();KF.forEach(function(f){var v=$(f[1]).value.trim();if(v)o[f[0]]=v});if(!o.name)return;
+    var ass=$("kStaff").value,prevS=kEdit&&kEdit.staff||"";var nr=kRemember("kroles",$("kRole").value.trim(),KROLES),no=kRemember("koffs",$("kOffice").value.trim(),KOFFS);if((nr||no)&&(!db||cfgOK))saveCfg();KF.forEach(function(f){var v=$(f[1]).value.trim();if(v)o[f[0]]=v});if(!o.name)return;
     var k=Object.assign({id:kEdit?kEdit.id:uid("k"),at:kEdit?kEdit.at:Date.now()},kEdit&&kEdit.last?{last:kEdit.last,lastBy:kEdit.lastBy||""}:{},o);$("kdlg").close();kPut(k,(kEdit?"updated":"added")+" contact "+k.name+(ass&&ass!==prevS?" and assigned follow-up to "+ass:""));toast(kEdit?"Contact updated":"Contact added")});
   $("kq").addEventListener("input",rImp);$("kSt").addEventListener("change",rImp);$("kOff").addEventListener("change",rImp);
   document.querySelector("main").addEventListener("click",function(e){var b=e.target.closest("[data-kon]");if(!b)return;var k=kons.find(function(x){return x.id===b.dataset.kon});if(k)kOpen(k)});
@@ -1278,7 +1293,7 @@ textarea{resize:vertical;min-height:64px}
   function fillIQ(o){IQF.forEach(function(f){$(f[1]).value=(o&&o[f[0]])||""});if(!$("iqSt").value)$("iqSt").value="Follow-up";if(!o)$("iqDate").value=ymd(new Date());iqVis()}
   $("iqConv").onclick=function(){var o=editing;if(!o||!o.inq)return;var q=readObj(IQF),cd=readObj(CDF),name=$("dClient").value.trim()||o.client,who=$("dPerson").value;
     q.st="Done";if(q.mob&&!cd.mob)cd.mob=q.mob;
-    var d=Object.assign({},o,{client:name,person:who,inq:q,cdet:Object.assign({},cdOf(o)||{},cd),status:"done",statusAt:Date.now(),doneAt:o.doneAt||Date.now()});
+    var d=Object.assign({},find(o.id)||o,{client:name,person:who,inq:q,cdet:Object.assign({},cdOf(o)||{},cd),status:"done",statusAt:Date.now(),doneAt:o.doneAt||Date.now()});
     $("dlg").close();put(d,"converted inquiry of "+(name||"customer")+" to work");
     openDlg(null,false,who);$("dClient").value=name;fillCD(cd);$("cdBox").open=true;if(q.rate)$("dFee").value=q.rate;$("dRemarks").value=q.why?"From inquiry: "+q.why:"";
     toast("Inquiry marked Done. Select the Work for the new task.");$("dWork").focus()};
@@ -1294,9 +1309,9 @@ textarea{resize:vertical;min-height:64px}
   var SF=[["mob","sMob"],["mob2","sMob2"],["email","sEmail"],["dob","sDob"],["role","sRole"],["join","sJoin"],["aadh","sAadh"],["pan","sPan"],["addr","sAddr"],["sal","sSal"],["holder","sHolder"],["bank","sBank"],["acno","sAcno"],["ifsc","sIfsc"],["branch","sBranch"],["upi","sUpi"]],sName="";
   function sInfo(n){return Object.assign({},(cfg.sinfo&&cfg.sinfo[n])||{},(priv.staff&&priv.staff[n])||{})}
   function ooLock(root){root.querySelectorAll(".oo input,.oo textarea").forEach(function(i){i.disabled=own!==true;if(own!==true){i.value="";i.placeholder="Owner only"}else if(i.placeholder==="Owner only")i.placeholder=""})}
-  function sOpen(n){sName=n;var i=sInfo(n);$("sTitle").textContent=n+" · staff details";SF.forEach(function(f){$(f[1]).value=i[f[0]]||""});if(!i.holder)$("sHolder").placeholder=n;ooLock($("sdlg"));$("sdlg").showModal()}
+  function sOpen(n){if(notReady())return;sName=n;var i=sInfo(n);$("sTitle").textContent=n+" · staff details";SF.forEach(function(f){$(f[1]).value=i[f[0]]||""});if(!i.holder)$("sHolder").placeholder=n;ooLock($("sdlg"));$("sdlg").showModal()}
   $("sCancel").onclick=function(){$("sdlg").close()};
-  $("sform").addEventListener("submit",function(e){e.preventDefault();var o={};SF.forEach(function(f){var v=$(f[1]).value.trim();if(f[0]==="pan"||f[0]==="ifsc")v=v.toUpperCase();if(v)o[f[0]]=v});
+  $("sform").addEventListener("submit",function(e){e.preventDefault();if(notReady())return;var o={};SF.forEach(function(f){var v=$(f[1]).value.trim();if(f[0]==="pan"||f[0]==="ifsc")v=v.toUpperCase();if(v)o[f[0]]=v});
     cfg.sinfo=Object.assign({},cfg.sinfo||{});var sh={},pv={};Object.keys(o).forEach(function(k){(SPRIV.indexOf(k)>=0?pv:sh)[k]=o[k]});
     if(own){var st=Object.assign({},priv.staff||{});st[sName]=pv;pSet("staff",st);cfg.sinfo[sName]=sh}else cfg.sinfo[sName]=Object.assign({},cfg.sinfo[sName]||{},sh);$("sdlg").close();saveCfg();log((me||"Someone")+" updated staff details of "+sName);toast("Staff details saved")});
   var WAT=[["","Type your own message"],
@@ -1349,7 +1364,7 @@ textarea{resize:vertical;min-height:64px}
   function isParty(x){return isLease(x)||/sale\s*deed/i.test(x||"")}
   function partyVis(){var on=$("dWork").value!=="Inquiry"&&(isParty($("dTask").value)||isParty($("dDoc").value)),ex=$("cMobO").value.trim()||$("cMobB").value.trim(),a=$("cMob2").value.trim();
     $("cMobLbl").textContent=on?"Owner mobile":"Mobile";$("cMobOLbl").hidden=$("cMobBLbl").hidden=!(on||ex);$("cMob2Lbl").hidden=(on&&!a)||$("dWork").value==="Inquiry";if(TFS)tfVis()}
-  function addMonths(d,m){var p=d.split("-").map(Number),x=new Date(p[0],p[1]-1+m,p[2]);x.setDate(x.getDate()-1);return ymd(x)}
+  function addMonths(d,m){var p=d.split("-").map(Number),x=new Date(p[0],p[1]-1+m,p[2]);x.setDate(x.getDate()===p[2]?p[2]-1:0);return ymd(x)}
   function addDays(d,n){var p=d.split("-").map(Number);return ymd(new Date(p[0],p[1]-1,p[2]+n))}
   function lInfo(){var e=$("lEnd").value,r=+$("lRem").value||30;
     $("lInfo").textContent=e?"Agreement ends "+fmtLong(e)+". The renewal reminder shows on the Dashboard from "+fmtLong(addDays(e,-r))+".":"Enter the start date and term; the end date and reminder are set automatically."}
@@ -1416,7 +1431,7 @@ textarea{resize:vertical;min-height:64px}
         '<tr class="tot"><td>Total received</td><td>Balance due: '+(t.fee-paid(t)>0?inr(t.fee-paid(t)):"Nil")+'</td><td class="num">'+inr(paid(t))+"</td></tr></tbody></table>":"")+
       '<div class="sg"><div><small>Thank you.<br>This is a computer generated invoice.</small></div><div>For <b>'+FIRM.name+"</b><br><br><br>"+FIRM.role+"</div></div>";
   }
-  function fmtLong(d){var p=d.split("-");return+p[2]+" "+MON[+p[1]-1]+" "+p[0]}
+  function fmtLong(d){if(!d)return"—";var p=String(d).split("-");return+p[2]+" "+MON[+p[1]-1]+" "+(+p[0])}
   function invOpen(t){
     invT=t;var v=t.inv||{},prev=tasks.find(function(x){return x.inv&&x.client===t.client&&x.client})||{},pi=prev.inv||{};
     var def=[workLbl(t),t.task].filter(Boolean).join(" — ");
@@ -1488,10 +1503,10 @@ textarea{resize:vertical;min-height:64px}
   var FREQ={monthly:"Monthly",quarterly:"Quarterly",yearly:"Yearly"},OWNER="Owner (Adv. Satish Pujara)";
   var exps=[],xMonth=ymd(new Date()).slice(0,7),xCatF="",xOpen={},xShowSettled=false,xShowReg=false,xMode="",xRef=null;
   function putX(d,msg){var i=exps.findIndex(function(x){return x.id===d.id});if(i<0)exps.push(d);else exps[i]=d;
-    if(mode==="db")chain(d.id,function(){var b=Object.assign({},d);delete b.id;return db.collection("expenses").doc(d.id).set(b)});else lsSet("x",exps);
+    if(db)chain(d.id,function(){var b=Object.assign({},d);delete b.id;return db.collection("expenses").doc(d.id).set(b)});else lsSet("x",exps);
     if(msg)log((me||"Someone")+" "+msg);render()}
   function delX(d,msg){exps=exps.filter(function(x){return x.id!==d.id});
-    if(mode==="db")chain(d.id,function(){return db.collection("expenses").doc(d.id).delete()});else lsSet("x",exps);
+    if(db)chain(d.id,function(){return db.collection("expenses").doc(d.id).delete()});else lsSet("x",exps);
     if(msg)log((me||"Someone")+" "+msg);render()}
   function findX(id){return exps.find(function(x){return x.id===id})}
   function sumA(a,k){return(a||[]).reduce(function(s,x){return s+(+x[k||"amt"]||0)},0)}
@@ -1536,10 +1551,10 @@ textarea{resize:vertical;min-height:64px}
       h+='<div class="tw"><table><thead><tr><th>Given on</th><th>Staff</th><th>Purpose</th><th class="num">Advance</th><th class="num">Spent</th><th class="num">Balance with staff</th><th></th></tr></thead><tbody>'+openA.map(function(a){
         var b=advBal(a),n=(a.items||[]).length,d=dAge(a.date);
         var row='<tr><td>'+fmtD(a.date)+(d?' <span class="age '+(d>1?"r":"a")+'">'+d+"d</span>":"")+"</td><td><b style=\"font-weight:600\">"+esc(a.staff)+"</b><small class=\"added\" style=\"display:block\">from "+esc(a.from||"Owner cash")+"</small></td><td>"+esc(a.purpose||"Office misc expenses")+
-          '<button type="button" class="link" style="display:block;font-size:12px" data-x="toggle" data-id="'+a.id+'">'+(xOpen[a.id]?"▾ hide":"▸ show")+" "+n+" expense"+(n===1?"":"s")+"</button></td>"+
+          '<button type="button" class="link" style="display:block;font-size:12px" data-x="toggle" data-id="'+esc(a.id)+'">'+(xOpen[a.id]?"▾ hide":"▸ show")+" "+n+" expense"+(n===1?"":"s")+"</button></td>"+
           '<td class="num">'+inr(+a.amount)+'</td><td class="num">'+inr(advSpent(a))+'</td><td class="num'+(b<0?" pendcell":"")+'"><b>'+(b<0?"Owner to pay "+inr(-b):inr(b))+"</b></td>"+
-          '<td class="acts rw"><button type="button" class="btn small" data-x="item" data-id="'+a.id+'">+ Expense</button><button type="button" class="btn small primary" data-x="settle" data-id="'+a.id+'">Settle</button><button type="button" class="btn small" data-x="adv-edit" data-id="'+a.id+'">Edit</button><button type="button" class="del" data-x="deladv" data-id="'+a.id+'">Delete</button></td></tr>';
-        if(xOpen[a.id])row+='<tr class="xitems"><td colspan="7">'+(n?(a.items||[]).map(function(it,i){return'<div class="xit"><span>'+fmtD(it.date)+"</span><span>"+esc(it.cat)+'</span><span class="xd">'+esc(it.desc||"")+(it.to?" · "+esc(it.to):"")+"</span><b>"+inr(+it.amt)+'</b><span class="xb added">'+(it.bill?"bill ✓":"no bill")+'</span><button type="button" class="rw" data-x="rmitem" data-id="'+a.id+'" data-i="'+i+'" aria-label="Remove expense">×</button></div>'}).join(""):'<span class="added">No expenses recorded yet. Use “+ Expense” to add what the staff spent.</span>')+"</td></tr>";
+          '<td class="acts rw"><button type="button" class="btn small" data-x="item" data-id="'+esc(a.id)+'">+ Expense</button><button type="button" class="btn small primary" data-x="settle" data-id="'+esc(a.id)+'">Settle</button><button type="button" class="btn small" data-x="adv-edit" data-id="'+esc(a.id)+'">Edit</button><button type="button" class="del" data-x="deladv" data-id="'+esc(a.id)+'">Delete</button></td></tr>';
+        if(xOpen[a.id])row+='<tr class="xitems"><td colspan="7">'+(n?(a.items||[]).map(function(it,i){return'<div class="xit"><span>'+fmtD(it.date)+"</span><span>"+esc(it.cat)+'</span><span class="xd">'+esc(it.desc||"")+(it.to?" · "+esc(it.to):"")+"</span><b>"+inr(+it.amt)+'</b><span class="xb added">'+(it.bill?"bill ✓":"no bill")+'</span><button type="button" class="rw" data-x="rmitem" data-id="'+esc(a.id)+'" data-i="'+i+'" aria-label="Remove expense">×</button></div>'}).join(""):'<span class="added">No expenses recorded yet. Use “+ Expense” to add what the staff spent.</span>')+"</td></tr>";
         return row}).join("")+"</tbody></table></div>";
     }else h+='<div class="empty">No cash is with staff right now. Use “+ Give advance to staff” when you hand over money for office expenses.</div>';
     if(xShowSettled&&setA.length){
@@ -1547,7 +1562,7 @@ textarea{resize:vertical;min-height:64px}
         var st=a.settle||{},b=advBal(a),diff=b>=0?b-(+st.back||0):-b-(+st.extra||0);
         return"<tr><td>"+fmtD(a.date)+"</td><td>"+esc(a.staff)+'</td><td class="num">'+inr(+a.amount)+'</td><td class="num">'+inr(advSpent(a))+"</td><td>"+(st.date?fmtD(st.date)+" · ":"")+
           (b>=0?"Received back "+inr(+st.back||0)+(st.mode?" "+esc(st.mode):"")+(st.by?" by "+esc(st.by):""):"Paid extra "+inr(+st.extra||0)+" to staff")+(diff>0?' <span class="duebadge">short '+inr(diff)+"</span>":"")+(st.note?'<small class="added" style="display:block">'+esc(st.note)+"</small>":"")+
-          '</td><td class="acts rw"><button type="button" class="btn small" data-x="reopen" data-id="'+a.id+'">Reopen</button></td></tr>'}).join("")+"</tbody></table></div>";
+          '</td><td class="acts rw"><button type="button" class="btn small" data-x="reopen" data-id="'+esc(a.id)+'">Reopen</button></td></tr>'}).join("")+"</tbody></table></div>";
     }
     h+="</div>";
     /* routine */
@@ -1556,17 +1571,17 @@ textarea{resize:vertical;min-height:64px}
       h+='<div class="tw"><table><thead><tr><th>Expense</th><th>Category</th><th class="num">Amount</th><th>Every</th><th>Pay from</th><th>This period</th><th></th></tr></thead><tbody>'+rs.map(function(r){
         var st=rState(r);
         return'<tr><td><b style="font-weight:600">'+esc(r.name)+"</b>"+(r.note?'<small class="added" style="display:block">'+esc(r.note)+"</small>":"")+"</td><td>"+esc(r.cat)+'</td><td class="num">'+inr(+r.amount)+"</td><td>"+FREQ[r.freq]+(r.freq==="yearly"?" · "+MON[(+r.dueMonth||1)-1]:"")+" · day "+(+r.dueDay||1)+"</td><td>"+esc(r.payFrom||"—")+
-          '</td><td><span class="hold tint s-'+st.s+'" style="margin:0">'+st.t+'</span></td><td class="acts rw">'+(st.k==="paid"?'<button type="button" class="btn small" data-x="rundo" data-id="'+r.id+'">Undo paid</button>':'<button type="button" class="btn small primary" data-x="rpay" data-id="'+r.id+'">Mark paid</button>')+
-          '<button type="button" class="btn small" data-x="rout-edit" data-id="'+r.id+'">Edit</button><button type="button" class="del" data-x="rdel" data-id="'+r.id+'">Delete</button></td></tr>'}).join("")+"</tbody></table></div>";
+          '</td><td><span class="hold tint s-'+st.s+'" style="margin:0">'+st.t+'</span></td><td class="acts rw">'+(st.k==="paid"?'<button type="button" class="btn small" data-x="rundo" data-id="'+esc(r.id)+'">Undo paid</button>':'<button type="button" class="btn small primary" data-x="rpay" data-id="'+esc(r.id)+'">Mark paid</button>')+
+          '<button type="button" class="btn small" data-x="rout-edit" data-id="'+esc(r.id)+'">Edit</button><button type="button" class="del" data-x="rdel" data-id="'+esc(r.id)+'">Delete</button></td></tr>'}).join("")+"</tbody></table></div>";
     }else h+='<div class="empty">Add regular bills such as office rent, electricity, internet or staff salary with “+ Routine expense”. Each month shows whether it is paid.</div>';
     h+="</div>";
     /* register */
     var reg=register(xMonth),cats={};reg.forEach(function(e){cats[e.cat]=(cats[e.cat]||0)+e.amt});
-    h+='<div class="xsec"><h3>Expense register <small>every expense from advances, direct payments and routine bills</small><span class="r xfil"><input type="month" id="xMonthIn" value="'+xMonth+'" aria-label="Month"><select id="xCatIn" aria-label="Category"><option value="">All categories</option>'+opts(CATS,xCatF)+'</select><button type="button" class="btn small" data-x="showreg">'+(xShowReg?"Hide list":"Show list ("+reg.length+")")+"</button></span></h3>";
+    h+='<div class="xsec"><h3>Expense register <small>every expense from advances, direct payments and routine bills</small><span class="r xfil"><input type="month" id="xMonthIn" value="'+esc(xMonth)+'" aria-label="Month"><select id="xCatIn" aria-label="Category"><option value="">All categories</option>'+opts(CATS,xCatF)+'</select><button type="button" class="btn small" data-x="showreg">'+(xShowReg?"Hide list":"Show list ("+reg.length+")")+"</button></span></h3>";
     var ck=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a]});
     h+='<div class="xcat"><span><b>Total '+inr(sumA(reg))+"</b></span>"+(ck.length?ck.map(function(c){return"<span>"+esc(c)+" · "+inr(cats[c])+"</span>"}).join(""):'<span class="added" style="border:0;background:none">No expenses in this month.</span>')+"</div>";
     if(xShowReg&&reg.length)h+='<div class="tw" style="border-top:1px solid var(--line)"><table><thead><tr><th>Date</th><th>Category</th><th>Details</th><th>Paid through</th><th class="num">Amount</th><th></th></tr></thead><tbody>'+reg.map(function(e){
-        return"<tr><td>"+fmtD(e.date)+"</td><td>"+esc(e.cat)+"</td><td>"+esc(e.desc||"—")+"</td><td>"+esc(e.src)+'</td><td class="num">'+inr(e.amt)+'</td><td class="acts">'+(e.id?'<button type="button" class="del rw" data-x="edel" data-id="'+e.id+'">Delete</button>':"")+"</td></tr>"}).join("")+
+        return"<tr><td>"+fmtD(e.date)+"</td><td>"+esc(e.cat)+"</td><td>"+esc(e.desc||"—")+"</td><td>"+esc(e.src)+'</td><td class="num">'+inr(e.amt)+'</td><td class="acts">'+(e.id?'<button type="button" class="del rw" data-x="edel" data-id="'+esc(e.id)+'">Delete</button>':"")+"</td></tr>"}).join("")+
       '<tr class="xtot"><td colspan="4">Total</td><td class="num">'+inr(sumA(reg))+"</td><td></td></tr></tbody></table></div>";
     return h+"</div></div>";
   }
@@ -1608,7 +1623,7 @@ textarea{resize:vertical;min-height:64px}
   function v(id){var e=$(id);return e?(e.type==="checkbox"?e.checked:String(e.value).trim()):""}
   $("xCancel").onclick=function(){$("xdlg").close()};
   $("xform").addEventListener("submit",function(e){
-    e.preventDefault();var m=xMode,r=xRef,amt=Math.round(+v("xAmt")||0),d;
+    e.preventDefault();var m=xMode,r=xRef&&(findX(xRef.id)||xRef),amt=Math.round(+v("xAmt")||0),d;
     var need=function(ok,msg,id){if(!ok){toast(msg);if($(id))$(id).focus()}return ok};
     if(m==="adv"){if(!need(v("xStaff"),"Choose the staff member who received the advance.","xStaff")||!need(amt>0,"Enter the advance amount.","xAmt"))return;
       d=r?Object.assign({},r):{id:uid("x"),kind:"advance",items:[],status:"open",createdAt:Date.now(),by:me};
