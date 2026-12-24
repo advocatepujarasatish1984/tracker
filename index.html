@@ -341,15 +341,15 @@ textarea{resize:vertical;min-height:64px}
     <input id="finFile" type="file" accept="application/pdf,.pdf" hidden>
   </section>
 
-  <section class="page" id="p-fees" hidden><h1>Fees</h1><div id="fees" style="display:flex;flex-direction:column;gap:14px"></div></section>
+  <section class="page" id="p-fees" hidden><h1>Fees</h1><div id="feesBody" style="display:flex;flex-direction:column;gap:14px"></div></section>
 
   <section class="page" id="p-clients" hidden>
     <h1>Clients</h1>
     <div class="tools"><input type="search" id="cq" placeholder="Search client" aria-label="Search clients"></div>
-    <div class="tw" id="clients"></div>
+    <div class="tw" id="clientsBody"></div>
   </section>
 
-  <section class="page" id="p-activity" hidden><h1>Activity</h1><div class="card" id="activity"></div></section>
+  <section class="page" id="p-activity" hidden><h1>Activity</h1><div class="card" id="activityBody"></div></section>
 
   <section class="page" id="p-wa" hidden>
     <h1>WhatsApp</h1>
@@ -1003,7 +1003,7 @@ textarea{resize:vertical;min-height:64px}
           (t.inv?'<span class="hold tint s-done" style="margin:0">✓ '+esc(t.inv.no)+" · "+fmtD(t.inv.date)+"</span>":'<span class="hold tint s-on_hold" style="margin:0">Not made</span>')+
           '</td><td style="text-align:right"><button type="button" class="btn small '+(t.inv?"":"primary")+'" data-act="inv">'+(t.inv?"View invoice":"Make invoice")+"</button></td></tr>"}).join("")+"</tbody></table></div>"
       :'<div class="empty" style="border-top:1px solid var(--line)">Tasks appear here once payments received equal the total fees.</div>')+"</div>";
-    $("fees").innerHTML=pendCard+paidCard+sec("done","Yet to bill","work done · bill not sent",[["billed","Mark billed"],["no_bill","Not to bill"]])+
+    $("feesBody").innerHTML=pendCard+paidCard+sec("done","Yet to bill","work done · bill not sent",[["billed","Mark billed"],["no_bill","Not to bill"]])+
       sec("billed","Yet to receive","billed · payment awaited",[["received","Mark received"]])+
       collCard;
   }
@@ -1013,12 +1013,12 @@ textarea{resize:vertical;min-height:64px}
       if(t.cdet&&t.cdet.mob&&(t.createdAt||0)>=c.mobAt){c.mob=t.cdet.mob;c.mobAt=t.createdAt||0}
       c.due+=dueOf(t);if(isOpen(t))c.open++;else if(t.status==="done")c.bill++;else if(t.status==="billed")c.recv++});
     var l=Object.keys(m).map(function(k){return m[k]}).filter(function(c){return!q||c.name.toLowerCase().indexOf(q)>=0}).sort(function(a,b){return b.open-a.open||a.name.localeCompare(b.name)});
-    $("clients").innerHTML=l.length?'<table><thead><tr><th>Client</th><th>Mobile</th><th class="num">Open</th><th class="num">Yet to bill</th><th class="num">Yet to receive</th><th class="num">Pending dues</th><th class="num">All tasks</th><th></th></tr></thead><tbody>'+l.map(function(c){
+    $("clientsBody").innerHTML=l.length?'<table><thead><tr><th>Client</th><th>Mobile</th><th class="num">Open</th><th class="num">Yet to bill</th><th class="num">Yet to receive</th><th class="num">Pending dues</th><th class="num">All tasks</th><th></th></tr></thead><tbody>'+l.map(function(c){
       return"<tr><td><b style=\"font-weight:500\">"+esc(c.name)+"</b></td><td>"+(c.mob?(waNum(c.mob)?'<a class="walink" target="_blank" rel="noopener" href="https://wa.me/'+waNum(c.mob)+'">'+esc(c.mob)+"</a>":esc(c.mob)):"—")+'</td><td class="num">'+c.open+'</td><td class="num">'+c.bill+'</td><td class="num">'+c.recv+'</td><td class="num'+(c.due?" pendcell":"")+'">'+(c.due?inr(c.due):"—")+'</td><td class="num">'+c.all+
         '</td><td style="text-align:right"><button type="button" class="link" data-client="'+esc(c.name)+'">View tasks →</button></td></tr>'}).join("")+"</tbody></table>"
       :'<div class="empty">Clients appear here automatically once tasks are added for them.</div>';
   }
-  function rAct(){$("activity").innerHTML=actHtml(150)}
+  function rAct(){$("activityBody").innerHTML=actHtml(150)}
   function rSetup(){
     var chip=function(v,k){return'<span class="chip">'+esc(v)+'<button type="button" class="rw" data-rm="'+k+'" data-v="'+esc(v)+'" aria-label="Remove '+esc(v)+'">×</button></span>'};
     $("staffChips").innerHTML=cfg.staff.length?cfg.staff.map(function(v){var i=sInfo(v),bits=[i.role,i.mob,i.bank&&i.acno?"Salary a/c "+i.bank+" ··"+String(i.acno).slice(-4):""].filter(Boolean);
