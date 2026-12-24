@@ -233,6 +233,10 @@ td select option{background:var(--surface);color:var(--ink)}
 .hold{display:inline-block;font-size:11.5px;border-radius:5px;padding:1px 7px;margin-left:4px}
 .del{border:1px solid var(--line);background:none;border-radius:6px;cursor:pointer;color:var(--muted);padding:3px 7px;font-size:12px}
 .del:hover,.del.armed{color:var(--late);border-color:var(--late)}
+.fincell{white-space:nowrap}.fincell .del{margin-left:6px}.fincell .del:first-child{margin-left:0}
+.pdfb{border:1px dashed var(--accent);background:none;border-radius:6px;cursor:pointer;color:var(--accent);padding:3px 7px;font-size:12px;font-weight:600}
+.toastb{margin-left:8px;border:1px solid currentColor;background:none;color:inherit;border-radius:6px;padding:4px 9px;font-weight:600;cursor:pointer;pointer-events:auto}
+.pdfb.has{border-style:solid;background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .fee{width:96px;text-align:right;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
 .note{font-size:13px;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -320,6 +324,7 @@ textarea{resize:vertical;min-height:64px}
         <td><input id="nRem" maxlength="2000" placeholder="Remarks" aria-label="Remarks"></td>
         <td><button type="button" class="btn small primary" id="nSave">Save</button></td></tr>
     </thead><tbody id="tBody"></tbody></table></div>
+    <input id="finFile" type="file" accept="application/pdf,.pdf" hidden>
   </section>
 
   <section class="page" id="p-fees" hidden><h1>Fees</h1><div id="fees" style="display:flex;flex-direction:column;gap:14px"></div></section>
@@ -531,6 +536,18 @@ textarea{resize:vertical;min-height:64px}
             </div>
           </div>
         </div>
+        <div class="full cdgrid" id="fdRow" hidden style="font-size:13px">
+          <div>
+            <div style="margin-bottom:4px">Final document (PDF)</div>
+            <input id="fdFile" type="file" accept="application/pdf,.pdf" hidden>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button class="btn rw" id="fdPick" type="button">Attach PDF</button>
+              <button class="btn" id="fdView" type="button" hidden>View PDF</button>
+              <button class="btn rw" id="fdDel" type="button" hidden>Remove</button>
+              <span id="fdInfo" style="color:var(--muted);overflow-wrap:anywhere">No PDF attached</span>
+            </div>
+          </div>
+        </div>
         <div class="full cdgrid" id="tfRow" hidden style="font-size:13px">
           <div>
             <div style="margin-bottom:4px">Title form (PDF)</div>
@@ -635,13 +652,13 @@ textarea{resize:vertical;min-height:64px}
   function age(ts){return ts?Math.max(0,Math.floor((Date.now()-ts)/DAY)):0}
   function inr(n){return"₹"+Math.round(n).toLocaleString("en-IN")}
   function isOpen(t){return OPEN.indexOf(t.status)>=0}
-  function toast(m){var o=document.querySelector(".toast");if(o)o.remove();var d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);setTimeout(function(){d.remove()},3000)}
+  function toast(m,ms){var o=document.querySelector(".toast");if(o)o.remove();var d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);setTimeout(function(){d.remove()},ms||3000)}
   function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 
   function norm(o,id){
     var st={todo:"not_started",doing:"in_progress",waiting:"on_hold"}[o.status]||o.status;if(!S[st])st="not_started";
     return{id:id,task:o.task||o.matter||o.title||"Task",client:o.client||"",prop:o.prop||"",person:o.person||o.assignee||"",verifier:o.verifier||"",status:st,due:o.due||"",
-      work:o.work||"",cat:o.cat||"",doc:o.doc||"",remarks:o.remarks!=null?o.remarks:(o.task?"":[o.title,o.notes].filter(Boolean).join(" · ")),hold:o.hold||"",cdet:o.cdet&&typeof o.cdet==="object"?o.cdet:{},lease:o.lease&&typeof o.lease==="object"?o.lease:null,stamp:o.stamp&&typeof o.stamp==="object"?o.stamp:null,tform:o.tform&&typeof o.tform==="object"&&o.tform.id?o.tform:null,inq:o.inq&&typeof o.inq==="object"?o.inq:null,panpdf:o.panpdf&&typeof o.panpdf==="object"&&o.panpdf.id?o.panpdf:null,aadhpdf:o.aadhpdf&&typeof o.aadhpdf==="object"&&o.aadhpdf.id?o.aadhpdf:null,smaster:o.smaster&&typeof o.smaster==="object"&&o.smaster.id?o.smaster:null,sfinal:o.sfinal&&typeof o.sfinal==="object"&&o.sfinal.id?o.sfinal:null,tsearch:o.tsearch&&typeof o.tsearch==="object"&&o.tsearch.id?o.tsearch:null,treport:o.treport&&typeof o.treport==="object"&&o.treport.id?o.treport:null,fee:+o.fee||0,pays:Array.isArray(o.pays)?o.pays.filter(function(p){return p&&+p.amt>0}):[],
+      work:o.work||"",cat:o.cat||"",doc:o.doc||"",remarks:o.remarks!=null?o.remarks:(o.task?"":[o.title,o.notes].filter(Boolean).join(" · ")),hold:o.hold||"",cdet:o.cdet&&typeof o.cdet==="object"?o.cdet:{},lease:o.lease&&typeof o.lease==="object"?o.lease:null,stamp:o.stamp&&typeof o.stamp==="object"?o.stamp:null,tform:o.tform&&typeof o.tform==="object"&&o.tform.id?o.tform:null,inq:o.inq&&typeof o.inq==="object"?o.inq:null,panpdf:o.panpdf&&typeof o.panpdf==="object"&&o.panpdf.id?o.panpdf:null,aadhpdf:o.aadhpdf&&typeof o.aadhpdf==="object"&&o.aadhpdf.id?o.aadhpdf:null,smaster:o.smaster&&typeof o.smaster==="object"&&o.smaster.id?o.smaster:null,sfinal:o.sfinal&&typeof o.sfinal==="object"&&o.sfinal.id?o.sfinal:null,tsearch:o.tsearch&&typeof o.tsearch==="object"&&o.tsearch.id?o.tsearch:null,treport:o.treport&&typeof o.treport==="object"&&o.treport.id?o.treport:null,finalpdf:o.finalpdf&&typeof o.finalpdf==="object"&&o.finalpdf.id?o.finalpdf:null,fee:+o.fee||0,pays:Array.isArray(o.pays)?o.pays.filter(function(p){return p&&+p.amt>0}):[],
       createdAt:o.createdAt||0,statusAt:o.statusAt||o.doneAt||o.createdAt||0,doneAt:o.doneAt||0,example:!!o.example};
   }
   function body(t){var b=Object.assign({},t);delete b.id;if(b.cdet&&(b.cdet.pan||b.cdet.aadh)&&own){b.cdet=Object.assign({},b.cdet);delete b.cdet.pan;delete b.cdet.aadh}return b}
@@ -674,7 +691,8 @@ textarea{resize:vertical;min-height:64px}
     else if(e&&e.code==="quota_exceeded")toast("The tracker is full. Delete old tasks to add more.");
     else toast("Couldn't save. Check your connection and try again.");
   }
-  function chain(key,fn){chains[key]=(chains[key]||Promise.resolve()).then(fn).catch(writeErr)}
+  /* answers true when the change was saved, false when it failed */
+  function chain(key,fn){return chains[key]=(chains[key]||Promise.resolve()).then(fn).then(function(){return true},function(e){writeErr(e);return false})}
   function log(text){
     var a={id:uid("a"),at:Date.now(),text:text};
     acts.unshift(a);
@@ -684,16 +702,16 @@ textarea{resize:vertical;min-height:64px}
     }else{acts=acts.slice(0,150);lsSet("a",acts)}
   }
   function put(t,msg){
-    taskPriv(t);
+    var saved=Promise.resolve(true);taskPriv(t);
     var i=tasks.findIndex(function(x){return x.id===t.id});if(i<0)tasks.push(t);else tasks[i]=t;
-    if(mode==="db")chain(t.id,function(){return db.collection("tasks").doc(t.id).set(body(t))});else lsSet("t",tasks);
+    if(mode==="db")saved=chain(t.id,function(){return db.collection("tasks").doc(t.id).set(body(t))});else lsSet("t",tasks);
     if(msg)log((me||"Someone")+" "+msg);
-    render();
+    render();return saved;
   }
   function del(t){
     if(own!==true){toast("Only the owner can delete tasks.");return}
-    tasks=tasks.filter(function(x){return x.id!==t.id});pSet("t_"+t.id,null);if(t.tform)tfDrop(t.tform);if(t.tsearch)tfDrop(t.tsearch);if(t.smaster)tfDrop(t.smaster);if(t.panpdf)tfDrop(t.panpdf);if(t.aadhpdf)tfDrop(t.aadhpdf);if(t.sfinal)tfDrop(t.sfinal);if(t.treport)tfDrop(t.treport);
-    if(mode==="db")chain(t.id,function(){return db.collection("tasks").doc(t.id).delete()});else lsSet("t",tasks);
+    tasks=tasks.filter(function(x){return x.id!==t.id});pSet("t_"+t.id,null);
+    if(mode==="db")chain(t.id,function(){return db.collection("tasks").doc(t.id).delete()}).then(function(ok){if(ok)TFS.forEach(function(x){if(t[x[1]])tfDrop(t[x[1]])})});else lsSet("t",tasks);
     if(!t.example)log((me||"Someone")+' deleted "'+t.task+'"'+(t.client?" · "+t.client:""));
     render();
   }
@@ -828,11 +846,11 @@ textarea{resize:vertical;min-height:64px}
     var i=gk.indexOf(gSel);if(i<0)return"";
     var l=glanceList(gSel),td=ymd(new Date());
     return'<div class="card gpanel"><h2>'+esc(glance[i][1])+" <small>"+l.length+" task"+(l.length===1?"":"s")+'</small><span style="margin-left:auto;display:flex;gap:8px"><button type="button" class="btn small" data-glance-go="'+gSel+'">Open in Tasks →</button><button type="button" class="btn small" data-glance="'+gSel+'">Close ✕</button></span></h2>'+
-      (l.length?'<div class="tw"><table><thead><tr><th>#</th><th>Work / Task</th><th>Client</th><th>Property</th><th>Person</th><th>Status</th><th>Due</th><th class="num">Pending</th></tr>'+
-        '<tr class="filt"><td></td><td></td><td></td><td><input type="search" id="gProp" data-keep="1" placeholder="Search property…" aria-label="Search property" value="'+esc(gProp)+'"></td><td></td><td></td><td></td><td></td></tr></thead><tbody id="gBody">'+l.map(function(t,n){
+      (l.length?'<div class="tw"><table><thead><tr><th>#</th><th>Work / Task</th><th>Client</th><th>Property</th><th>Person</th><th>Status</th><th>Due</th><th class="num">Pending</th><th>Final PDF</th></tr>'+
+        '<tr class="filt"><td></td><td></td><td></td><td><input type="search" id="gProp" data-keep="1" placeholder="Search property…" aria-label="Search property" value="'+esc(gProp)+'"></td><td></td><td></td><td></td><td></td><td></td></tr></thead><tbody id="gBody">'+l.map(function(t,n){
         var due=!isOpen(t)?'<span class="fin">✓ finished '+fmtT(t.doneAt||t.statusAt||Date.now())+"</span>":t.due?'<span class="due'+(t.due<td?" late":"")+'">'+fmtD(t.due)+(t.due<td?" · late":"")+"</span>":'<span class="added">added '+fmtT(t.createdAt||Date.now())+"</span>";
         return'<tr data-id="'+esc(t.id)+'"'+(gHit(propOf(t))?"":" hidden")+'><td class="n">'+(n+1)+"</td><td>"+(workLbl(t)?'<span class="wkl">'+esc(workLbl(t))+"</span>":"")+'<button type="button" class="tk" data-act="edit">'+esc(t.task)+"</button>"+(t.example?'<span class="tag">Example</span>':"")+"</td><td>"+esc(t.client||"—")+'</td><td class="prop">'+esc(propOf(t)||"—")+"</td><td>"+esc(t.person||"—")+
-          '</td><td><span class="hold tint s-'+t.status+'" style="margin:0">'+S[t.status]+"</span></td><td>"+due+'</td><td class="num'+(dueOf(t)?" pendcell":"")+'">'+(dueOf(t)?inr(dueOf(t)):"—")+"</td></tr>"}).join("")+'</tbody></table></div><div class="empty" id="gNone"'+(l.some(function(t){return gHit(propOf(t))})?" hidden":"")+">No task here has this property.</div>"
+          '</td><td><span class="hold tint s-'+t.status+'" style="margin:0">'+S[t.status]+"</span></td><td>"+due+'</td><td class="num'+(dueOf(t)?" pendcell":"")+'">'+(dueOf(t)?inr(dueOf(t)):"—")+'</td><td class="fincell">'+finBtn(t)+"</td></tr>"}).join("")+'</tbody></table></div><div class="empty" id="gNone"'+(l.some(function(t){return gHit(propOf(t))})?" hidden":"")+">No task here has this property.</div>"
       :'<div class="empty" style="border-top:1px solid var(--line)">No tasks here right now.</div>')+"</div>";
   }
   function whoPanel(){
@@ -901,7 +919,7 @@ textarea{resize:vertical;min-height:64px}
         '<td><select data-act="person" aria-label="Person"><option value="">Unassigned</option>'+opts(staffOnly(t.person),t.person)+"</select>"+(t.verifier?'<small class="wk" style="padding-left:6px">Verified by '+esc(t.verifier)+"</small>":"")+"</td>"+
         '<td><select class="st tint s-'+t.status+'" data-act="status" aria-label="Status">'+opts(OPEN.concat(CLOSED),t.status,S)+"</select></td>"+
         "<td>"+due+'</td><td class="rem">'+(t.remarks?esc(t.remarks):(t.hold?"":"—"))+(t.hold&&t.status==="on_hold"?'<span class="hold tint s-on_hold">⏸ '+esc(t.hold)+"</span>":"")+"</td>"+
-        '<td><button type="button" class="del rw oonly" data-act="del" title="Only the owner can delete tasks" aria-label="Delete task">Delete</button></td></tr>'}).join("");
+        '<td class="fincell">'+finBtn(t)+'<button type="button" class="del rw oonly" data-act="del" title="Only the owner can delete tasks" aria-label="Delete task">Delete</button></td></tr>'}).join("");
   }
   function glanceList(key){
     var g=key.split(":"),v=g[0],st=g[1],rc=+g[2]||0;
@@ -1031,10 +1049,10 @@ textarea{resize:vertical;min-height:64px}
   $("newBtn").onclick=function(){openDlg(null)};
   $("cancelBtn").onclick=function(){$("dlg").close()};
   /* Title form PDF (Title Search Report): the file is kept in the database in pieces, apart from the task itself */
-  var TFS=[["tf","tform","tfRow"],["ts","tsearch","tfRow"],["tr","treport","tfRow"],["sm","smaster","sdRow"],["sf","sfinal","sdRow"],["pp","panpdf","idRow"],["ap","aadhpdf","idRow"]],tfCur={},tfNew=[],tfBusy=false,TFMAX=15*1024*1024,TFPART=2400000,filesP=null;
+  var TFS=[["tf","tform","tfRow"],["ts","tsearch","tfRow"],["tr","treport","tfRow"],["sm","smaster","sdRow"],["sf","sfinal","sdRow"],["pp","panpdf","idRow"],["ap","aadhpdf","idRow"],["fd","finalpdf","fdRow"]],tfCur={},tfNew=[],tfBusy=false,TFMAX=15*1024*1024,TFPART=2400000,filesP=null;
   function tfStore(){return filesP||(filesP=window.claude&&window.claude.use?window.claude.use("files"):Promise.resolve(null))}
   function tfSize(n){return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
-  function tfVis(){var sd=/sale\s*deed/i,want={idRow:$("dWork").value!=="Inquiry",tfRow:$("dWork").value==="Title Search Report",sdRow:$("dWork").value!=="Inquiry"&&(sd.test($("dTask").value)||sd.test($("dDoc").value))},on=false;
+  function tfVis(){var sd=/sale\s*deed/i,want={idRow:$("dWork").value!=="Inquiry",tfRow:$("dWork").value==="Title Search Report",sdRow:$("dWork").value!=="Inquiry"&&(sd.test($("dTask").value)||sd.test($("dDoc").value))},on=false;want.fdRow=$("dWork").value!=="Inquiry"&&!want.tfRow&&!want.sdRow;
     Object.keys(want).forEach(function(r){var v=want[r]||TFS.some(function(x){return x[2]===r&&tfCur[x[0]]});$(r).hidden=!v;on=on||v});
     TFS.forEach(function(x){var p=x[0],c=tfCur[p];$(p+"View").hidden=$(p+"Del").hidden=!c||tfBusy;$(p+"Pick").disabled=tfBusy;
       $(p+"Pick").textContent=c?"Replace PDF":"Attach PDF";if(!tfBusy)$(p+"Info").textContent=c?c.name+" · "+tfSize(c.size):"No PDF attached"});return on}
@@ -1044,20 +1062,38 @@ textarea{resize:vertical;min-height:64px}
   function tfOpen(f){var w=null;try{w=window.open("","_blank")}catch(e){}toast("Opening PDF…");
     tfRead(f).then(function(b){var url=URL.createObjectURL(b);if(w&&!w.closed)w.location.href=url;else{var a=document.createElement("a");a.href=url;a.download=f.name||"title-form.pdf";document.body.appendChild(a);a.click();a.remove()}setTimeout(function(){URL.revokeObjectURL(url)},600000)},
       function(){if(w)w.close();toast("Couldn't open the PDF. Check the internet and try again.")})}
+  function tfBad(file){return!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf"?"Please choose a PDF file.":!file.size?"This PDF is empty. Please choose another file.":file.size>TFMAX?"This PDF is "+tfSize(file.size)+". The limit is 15 MB.":mode!=="db"?"PDF can be attached only when the database is connected.":""}
+  function tfSend(file,prog){return new Promise(function(ok,no){var rd=new FileReader();rd.onerror=function(){no("Couldn't read the file.")};
+    rd.onload=function(){var b64=String(rd.result).split(",")[1]||"",n=Math.max(1,Math.ceil(b64.length/TFPART)),f={id:uid("f"),name:file.name.slice(0,120),size:file.size,parts:n,at:Date.now()};
+      tfStore().then(function(st){if(!st)throw new Error("no store");var i=0;function next(){if(i>=n)return;var k=i++;prog(Math.round(k/n*100));return st.put(f.id+"_"+k,{b64:b64.substr(k*TFPART,TFPART)}).then(next)}return next()})
+        .then(function(){ok(f)},function(){tfDrop(f);no("Couldn't upload the PDF. Check the internet and try again.")})};
+    rd.readAsDataURL(file)})}
+  /* Final document of a finished task, uploaded and opened from the task lists. Sale deeds and title reports keep using their own box in the form. */
+  var finUp={},finFor=null;
+  function finKey(t){if(t.finalpdf)return"finalpdf";if(t.sfinal)return"sfinal";if(t.treport)return"treport";
+    return t.work==="Title Search Report"?"treport":/sale\s*deed/i.test(t.task+" "+t.doc)?"sfinal":"finalpdf"}
+  function finBtn(t){var f=t[finKey(t)];if(finUp[t.id]!=null)return'<span class="added">Uploading '+finUp[t.id]+"%</span>";
+    if(f)return'<button type="button" class="pdfb has" data-act="finview" title="'+esc("Open "+f.name)+'" aria-label="Open final PDF">📄 Final PDF</button>';
+    return isOpen(t)||t.work==="Inquiry"?"":'<button type="button" class="pdfb rw" data-act="finadd" title="Upload the final document (PDF)" aria-label="Upload final PDF">⬆ Upload PDF</button>'}
+  /* a finished task leaves the Open list, so the upload is offered right away */
+  function finAsk(t){toast("Task finished. ",12000);var o=document.querySelector(".toast"),b=document.createElement("button");b.type="button";b.className="toastb";b.textContent="⬆ Upload final PDF";b.onclick=function(){o.remove();finPick(t)};o.appendChild(b)}
+  function finPick(t){finFor=t.id;$("finFile").value="";$("finFile").click()}
+  $("finFile").addEventListener("change",function(){var file=this.files&&this.files[0],id=finFor;this.value="";if(!file||!id||finUp[id]!=null)return;
+    var bad=tfBad(file);if(bad){toast(bad);return}
+    finUp[id]=0;render();
+    tfSend(file,function(p){finUp[id]=p;render()}).then(function(f){delete finUp[id];var t=find(id);if(!t){tfDrop(f);render();toast("This task was deleted, so the PDF was not kept.");return}
+      var k=finKey(t),old=t[k],n=Object.assign({},t);n[k]=f;var saved=put(n,'uploaded the final PDF for "'+t.task+'"'+(t.client?" · "+t.client:""));
+      if(editing&&editing.id===id&&$("dlg").open){editing=n;TFS.forEach(function(x){if(x[1]===k&&(!tfCur[x[0]]||(old&&tfCur[x[0]].id===old.id)))tfCur[x[0]]=f});tfVis()}
+      return saved.then(function(ok){if(!ok)return;if(old)tfDrop(old);toast("Final PDF uploaded")})},function(m){delete finUp[id];render();toast(m)})});
   TFS.forEach(function(x){var p=x[0];
   $(p+"Pick").onclick=function(){$(p+"File").value="";$(p+"File").click()};
   $(p+"View").onclick=function(){if(tfCur[p])tfOpen(tfCur[p])};
   $(p+"Del").onclick=function(){tfCur[p]=null;tfVis()};
   $(p+"File").addEventListener("change",function(){var file=this.files&&this.files[0];this.value="";if(!file)return;
-    if(!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf"){toast("Please choose a PDF file.");return}
-    if(file.size>TFMAX){toast("This PDF is "+tfSize(file.size)+". The limit is 15 MB.");return}
-    if(mode!=="db"){toast("PDF can be attached only when the database is connected.");return}
+    var bad=tfBad(file);if(bad){toast(bad);return}
     tfBusy=true;tfVis();$(p+"Info").textContent="Uploading "+file.name+"…";
-    var rd=new FileReader();rd.onerror=function(){tfBusy=false;tfVis();toast("Couldn't read the file.")};
-    rd.onload=function(){var b64=String(rd.result).split(",")[1]||"",n=Math.max(1,Math.ceil(b64.length/TFPART)),f={id:uid("f"),name:file.name.slice(0,120),size:file.size,parts:n,at:Date.now()};
-      tfStore().then(function(st){if(!st)throw new Error("no store");var i=0;function next(){if(i>=n)return;var k=i++;$(p+"Info").textContent="Uploading "+file.name+"… "+Math.round(k/n*100)+"%";return st.put(f.id+"_"+k,{b64:b64.substr(k*TFPART,TFPART)}).then(next)}return next()})
-        .then(function(){tfBusy=false;tfNew.push(f);tfCur[p]=f;tfVis();toast("PDF attached. Press Save task to keep it.")},function(){tfBusy=false;tfDrop(f);tfVis();toast("Couldn't upload the PDF. Check the internet and try again.")})};
-    rd.readAsDataURL(file)})});
+    tfSend(file,function(n){$(p+"Info").textContent="Uploading "+file.name+"… "+n+"%"})
+      .then(function(f){tfBusy=false;tfNew.push(f);tfCur[p]=f;tfVis();toast("PDF attached. Press Save task to keep it.")},function(m){tfBusy=false;tfVis();toast(m)})})});
   $("dWork").addEventListener("change",tfVis);
   $("dlg").addEventListener("close",function(){tfNew.forEach(function(f){if(tfKeep.indexOf(f.id)<0)tfDrop(f)});tfNew=[];tfKeep=[]});
   var tfKeep=[];
@@ -1073,10 +1109,12 @@ textarea{resize:vertical;min-height:64px}
     t.lease=leaseVis()&&(L.prop||L.start||L.end)?L:null;var SP=readObj(STF);t.stamp=stVis()&&(SP.amt||SP.no||SP.reg)?SP:null;
     if(tfBusy){toast("Please wait, the PDF is still uploading.");return}
     t.inq=iqVis()?readObj(IQF):null;if(t.inq&&t.inq.mob&&!t.cdet.mob)t.cdet.mob=t.inq.mob;
-    TFS.forEach(function(x){var c=tfCur[x[0]],oldF=editing&&editing[x[1]];t[x[1]]=c;if(c)tfKeep.push(c.id);if(oldF&&(!c||c.id!==oldF.id))tfDrop(oldF)});
+    /* a PDF box not touched here keeps what is saved now, so a PDF added meanwhile by someone else is not lost; replaced files go only after the task is saved */
+    var live=editing&&find(editing.id),gone=[];
+    TFS.forEach(function(x){var c=tfCur[x[0]],oldF=editing&&editing[x[1]];if(live&&(c?c.id:"")===(oldF?oldF.id:"")){t[x[1]]=live[x[1]];return}t[x[1]]=c;if(c)tfKeep.push(c.id);if(oldF)gone.push(oldF)});
     if(t.lease&&oldL&&oldL.closed&&oldL.end===t.lease.end){t.lease.closed=oldL.closed;if(oldL.renewedBy)t.lease.renewedBy=oldL.renewedBy}
     t.pays.slice(before).forEach(function(p){log((me||"Someone")+" recorded "+inr(+p.amt)+" "+payTxt(p)+' for "'+t.task+'"'+(t.client?" · "+t.client:""))});
-    $("dlg").close();put(t,(editing?"edited":"added")+' "'+t.task+'"'+(t.client?" · "+t.client:""));toast(editing?"Task updated":"Task added");
+    $("dlg").close();put(t,(editing?"edited":"added")+' "'+t.task+'"'+(t.client?" · "+t.client:"")).then(function(ok){if(ok)gone.forEach(tfDrop)});toast(editing?"Task updated":"Task added");
     if(renewFrom){var o=find(renewFrom);renewFrom=null;if(o&&o.lease){var on=Object.assign({},o);on.lease=Object.assign({},o.lease,{closed:"renewed",renewedBy:t.id});put(on,"marked "+(o.client||o.task)+" agreement as renewed")}}
   });
   $("tabs").addEventListener("click",function(e){var b=e.target.closest(".tab");if(b)go(b.dataset.tab)});
@@ -1109,11 +1147,13 @@ textarea{resize:vertical;min-height:64px}
     else if(a==="inv")invOpen(t);
     else if(a==="client"){$("fClient").value=t.client;render()}
     else if(a==="move")move(t,x.dataset.to);
+    else if(a==="finview"){var ff=t[finKey(t)];if(ff)tfOpen(ff)}
+    else if(a==="finadd")finPick(t);
     else if(a==="del"){if(!x.classList.contains("armed")){x.classList.add("armed");x.textContent="Sure?";return}del(t);toast("Task deleted")}
   });
   document.querySelector("main").addEventListener("change",function(e){
     var a=e.target.dataset.act,r=e.target.closest("tr"),t=r&&find(r.dataset.id);if(!t||!a)return;
-    if(a==="status")move(t,e.target.value);
+    if(a==="status"){var was=isOpen(t);move(t,e.target.value);var nw=find(t.id);if(was&&nw&&!isOpen(nw)&&nw.work!=="Inquiry"&&!nw[finKey(nw)])finAsk(nw)}
     else if(a==="person"){var n=Object.assign({},t);n.person=e.target.value;put(n,'assigned "'+t.task+'" to '+(n.person||"nobody"))}
     else if(a==="fee"){var m=Object.assign({},t);m.fee=Math.max(0,+e.target.value||0);if(m.fee!==t.fee){e.target.blur();put(m,'set fee '+inr(m.fee)+' on "'+t.task+'"')}}
   });
