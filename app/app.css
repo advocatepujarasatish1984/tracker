@@ -1,0 +1,50 @@
+/* Phone layout and the installed app. Loaded after the page's own styles. */
+#netBar{display:none;background:#b91c1c;color:#fff;text-align:center;font-size:13px;font-weight:600;padding:6px 12px}
+body.offline #netBar{display:block}
+#filtBtn{display:none}
+#offer{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;margin:0 auto;max-width:420px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.3);padding:14px}
+#offer b{display:block;overflow-wrap:anywhere;margin-bottom:10px}
+#offer div{display:flex;gap:8px;flex-wrap:wrap}
+#offer .btn{flex:1 1 auto;min-height:42px}
+@media (max-width:640px){
+  .tabs{position:sticky;top:0;z-index:20}
+  main.in{padding-block:14px calc(70px + env(safe-area-inset-bottom,0px))}
+  .bar .sub{display:none}
+  .btn,.tab,.pchip,.seg button{min-height:40px}
+  .btn.small,.del,.pdfb,.link{min-height:36px}
+  .del,.pdfb{padding:3px 12px;font-size:13px}
+  input,select,textarea,label input,label select,label textarea,.payadd input,.payadd select{font-size:16px}
+  dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0}
+  dialog form{padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+  .tools input[type=search]{flex:1 1 100%}
+  #filtBtn{display:inline-flex;align-items:center}
+
+  /* tables become a list of cards; the column names come from data-l (set in app.js) */
+  main table,#p-tasks table{display:block;min-width:0!important}
+  main tbody,main thead{display:block}
+  main thead tr:not(.filt):not(.newrow){display:none}
+  main tbody tr{display:block;padding:11px 12px;border-bottom:1px solid var(--line)}
+  main tbody tr:last-child{border-bottom:0}
+  main tr[hidden]{display:none!important}
+  main tbody td,main tbody td.num,main tbody td.prop,main tbody td.rem{display:block;position:relative;border:0;padding:3px 0 3px 104px;min-height:24px;max-width:none;width:auto!important;text-align:left!important;white-space:normal;overflow-wrap:anywhere}
+  main tbody td.prop{white-space:pre-line}
+  main tbody td[data-l]::before{content:attr(data-l);position:absolute;left:0;top:5px;width:96px;font-size:12px;color:var(--muted)}
+  main tbody td.n,main tbody td.blank{display:none!important}
+  main tbody td.lead{padding-left:0;font-size:15px}
+  main tbody td.lead::before,main tbody td.wideCell::before{display:none}
+  main tbody td.wideCell{padding-left:0}
+  main tbody td.fincell{display:flex;gap:8px;padding-top:8px}
+  main tbody td.fincell .del{margin:0}
+  main tbody td select{max-width:100%;min-height:36px}
+  main tr.filt{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  main tr.filt td{display:block;border:0;padding:0}
+  main tr.filt td:empty{display:none}
+  main tr.filt input,main tr.filt select{width:100%;max-width:none;min-height:38px;border:1px solid var(--line);background:var(--surface);border-radius:7px}
+  .gpanel tr.filt{grid-template-columns:1fr}
+  #p-tasks tr.filt{display:none}
+  #p-tasks.showfilt tr.filt{display:grid}
+  main tr.newrow:not([hidden]){display:block;padding:10px 12px}
+  main tr.newrow td{display:block;border:0;padding:4px 0}
+  main tr.newrow td.n{display:none}
+  main tr.newrow input,main tr.newrow select{width:100%;max-width:none}
+}

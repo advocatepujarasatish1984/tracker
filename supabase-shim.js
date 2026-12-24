@@ -72,6 +72,7 @@
         save: function (o) {
           try {
             var blob = o.data instanceof Blob ? o.data : new Blob([o.data]);
+            if (window.trackerApp && window.trackerApp.standalone) { window.trackerApp.offer(blob, o.filename); return Promise.resolve({ status: "saved" }); }
             var a = document.createElement("a"), url = URL.createObjectURL(blob);
             a.href = url; a.download = o.filename || "download"; document.body.appendChild(a); a.click(); a.remove();
             setTimeout(function () { URL.revokeObjectURL(url); }, 10000);

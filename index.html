@@ -1,4 +1,12 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<link rel="manifest" href="/app/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/app/icon-192.png">
+<link rel="apple-touch-icon" href="/app/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Task Tracker">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14213d">
+</head><body>
 <title>Task Tracker ADV. SATISH PUJARA</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -280,6 +288,8 @@ textarea{resize:vertical;min-height:64px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 15px;border-radius:8px;font-size:13.5px;z-index:50;max-width:calc(100vw - 32px)}
 </style>
 
+<link rel="stylesheet" href="/app/app.css">
+<div id="netBar" role="status">No internet. Changes cannot be saved until it is back.</div>
 <header class="bar"><div class="in">
   <b>Adv. Satish Pujara</b><span class="sub">Task Tracker</span><span class="sp"></span>
   <select id="meSel" aria-label="Who is using the tracker"></select>
@@ -302,6 +312,7 @@ textarea{resize:vertical;min-height:64px}
       <select id="fOrder" aria-label="Order">
         <option value="std">Standard order</option><option value="due">Due date</option><option value="client">Client A–Z</option><option value="person">Person A–Z</option>
       </select>
+      <button class="btn" id="filtBtn" type="button" aria-expanded="false">Filters</button>
       <button class="btn" id="clearBtn" type="button">✕ Clear</button>
       <span class="lines" id="lines"></span>
       <div class="seg" id="viewSeg" role="group" aria-label="Show"><button type="button" data-view="open">Open</button><button type="button" data-view="closed">✓ Finished</button><button type="button" data-view="all">All</button></div>
@@ -359,6 +370,7 @@ textarea{resize:vertical;min-height:64px}
 
   <section class="page" id="p-setup" hidden>
     <h1>Settings</h1>
+    <div class="card" id="appCard"><h2>Mobile app <small>Android and iPhone</small></h2><p id="appHow" style="margin:8px 0 0;font-size:13.5px"></p><button class="btn primary" id="appBtn" type="button" style="margin-top:10px" hidden>Install app</button></div>
     <div class="two">
       <div class="card"><h2>Staff <small>contact, Aadhaar-PAN, home address and salary account</small></h2><div id="staffChips" style="margin-top:8px"></div>
         <form class="addrow rw" id="staffForm"><input id="staffIn" maxlength="60" placeholder="Add a staff name"><button class="btn" type="submit">Add</button></form></div>
@@ -1075,7 +1087,8 @@ textarea{resize:vertical;min-height:64px}
   function tfDrop(f){tfStore().then(function(st){if(st)for(var i=0;i<f.parts;i++)st.del(f.id+"_"+i).catch(function(){})})}
   function tfRead(f){return tfStore().then(function(st){if(!st)throw new Error("no store");var a=[];for(var i=0;i<f.parts;i++)a.push(st.get(f.id+"_"+i));return Promise.all(a)}).then(function(ps){
     var bin=atob(ps.map(function(x){if(!x||!x.b64)throw new Error("missing");return x.b64}).join("")),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:"application/pdf"})})}
-  function tfOpen(f){var w=null;try{w=window.open("","_blank")}catch(e){}toast("Opening PDF…");
+  function tfOpen(f){var app=window.trackerApp;if(app&&app.standalone){toast("Opening PDF…");tfRead(f).then(function(b){app.offer(b,f.name)},function(){toast("Couldn't open the PDF. Check the internet and try again.")});return}
+    var w=null;try{w=window.open("","_blank")}catch(e){}toast("Opening PDF…");
     tfRead(f).then(function(b){var url=URL.createObjectURL(b);if(w&&!w.closed)w.location.href=url;else{var a=document.createElement("a");a.href=url;a.download=f.name||"title-form.pdf";document.body.appendChild(a);a.click();a.remove()}setTimeout(function(){URL.revokeObjectURL(url)},600000)},
       function(){if(w)w.close();toast("Couldn't open the PDF. Check the internet and try again.")})}
   function tfBad(file){return!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf"?"Please choose a PDF file.":!file.size?"This PDF is empty. Please choose another file.":file.size>TFMAX?"This PDF is "+tfSize(file.size)+". The limit is 15 MB.":mode!=="db"?"PDF can be attached only when the database is connected.":""}
@@ -1086,6 +1099,7 @@ textarea{resize:vertical;min-height:64px}
     rd.readAsDataURL(file)})}
   /* Final document of a finished task, uploaded and opened from the task lists. Sale deeds and title reports keep using their own box in the form. */
   var finUp={},finFor=null;
+  window.trackerBusy=function(){return tfBusy||Object.keys(finUp).length>0};
   function finKey(t){if(t.finalpdf)return"finalpdf";if(t.sfinal)return"sfinal";if(t.treport)return"treport";
     return t.work==="Title Search Report"?"treport":/sale\s*deed/i.test(t.task+" "+t.doc)?"sfinal":"finalpdf"}
   function finBtn(t){var f=t[finKey(t)];if(finUp[t.id]!=null)return'<span class="added">Uploading '+finUp[t.id]+"%</span>";
@@ -1667,5 +1681,6 @@ textarea{resize:vertical;min-height:64px}
   boot();
 })();
 </script>
+<script src="/app/app.js"></script>
 
 </body></html>
