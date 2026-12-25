@@ -145,6 +145,21 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .filt select,.filt input,.newrow select,.newrow input{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:100%;min-width:0;max-width:none;font-size:13px}
 .wk{display:block;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .paybox{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--soft)}
+.fname{display:block;border:0;background:none;padding:6px 0 2px;text-align:left;font-size:13.5px;font-weight:600;color:var(--accent);text-decoration:underline;cursor:pointer;overflow-wrap:anywhere}
+.fname:disabled{color:var(--muted);font-weight:400;text-decoration:none;cursor:default}
+.flimit{font-size:12px;color:var(--muted)}
+#pvdlg{width:min(900px,calc(100vw - 24px));height:calc(100vh - 24px)}
+#pvdlg[open]{display:flex;flex-direction:column}
+.pvbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;border-bottom:1px solid var(--line)}
+.pvbar b{flex:1 1 160px;min-width:0;overflow-wrap:anywhere;font-size:14px}
+#pvBody{flex:1;min-height:0;overflow-x:auto;overflow-y:scroll;background:var(--soft);padding:10px;overscroll-behavior:contain}
+.pvpg{background:#fff;margin:0 auto 10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.pvpg canvas{display:block;width:100%;height:100%}
+.pvmsg{padding:40px 16px;text-align:center;color:var(--muted)}
+@media (max-width:640px){#pvdlg{width:100vw;height:100dvh}}
+.chks{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px}
+.chks label{flex-direction:row;align-items:center;gap:8px;font-size:13.5px;color:var(--ink);min-height:32px;cursor:pointer}
+.chks input{width:18px;height:18px;flex:none;padding:0;margin:0;accent-color:var(--accent)}
 .payhead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;font-weight:600;font-size:13.5px}
 .payhead span{font-weight:400;font-size:12.5px;color:var(--muted)}
 .payhead .pend{color:var(--late);font-weight:600}
@@ -388,6 +403,10 @@ textarea{resize:vertical;min-height:64px}
   </section>
 </main>
 
+<dialog id="pvdlg" aria-label="PDF preview">
+  <div class="pvbar"><b id="pvName"></b><button class="btn" id="pvTab" type="button">New tab</button><button class="btn" id="pvSave" type="button">Download</button><button class="btn primary" id="pvClose" type="button">Close</button></div>
+  <div id="pvBody" tabindex="0"></div>
+</dialog>
 <dialog id="appDlg"><form method="dialog">
   <h2>Get the Task Tracker app</h2>
   <button class="btn primary" id="appNow" type="button" hidden>Install on this device</button>
@@ -517,24 +536,26 @@ textarea{resize:vertical;min-height:64px}
         <label class="oo">Aadhaar no. <span class="lock">🔒 owner only</span><input id="cAadh" maxlength="14" inputmode="numeric"></label>
         <div class="full cdgrid" id="idRow" style="font-size:13px">
           <div>
-            <div style="margin-bottom:4px">PAN card (PDF)</div>
-            <input id="ppFile" type="file" accept="application/pdf,.pdf" hidden>
+            <div style="margin-bottom:4px">Seller documents (PDF)</div>
+            <input id="slFile" type="file" accept="application/pdf,.pdf" hidden>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <button class="btn rw" id="ppPick" type="button">Attach PDF</button>
-              <button class="btn" id="ppView" type="button" hidden>View PDF</button>
-              <button class="btn rw" id="ppDel" type="button" hidden>Remove</button>
-              <span id="ppInfo" style="color:var(--muted);overflow-wrap:anywhere">No PDF attached</span>
+              <button class="btn rw" id="slPick" type="button">Attach PDF</button>
+              <button class="btn" id="slView" type="button" hidden>View PDF</button>
+              <button class="btn rw" id="slDel" type="button" hidden>Remove</button>
             </div>
+            <button class="fname" id="slInfo" type="button" disabled>No PDF attached</button>
+            <div class="flimit">PDF only · above 15 MB is stored on the office PC · no preview above 100 MB</div>
           </div>
           <div>
-            <div style="margin-bottom:4px">Aadhaar card (PDF)</div>
-            <input id="apFile" type="file" accept="application/pdf,.pdf" hidden>
+            <div style="margin-bottom:4px">Buyer documents (PDF)</div>
+            <input id="buFile" type="file" accept="application/pdf,.pdf" hidden>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <button class="btn rw" id="apPick" type="button">Attach PDF</button>
-              <button class="btn" id="apView" type="button" hidden>View PDF</button>
-              <button class="btn rw" id="apDel" type="button" hidden>Remove</button>
-              <span id="apInfo" style="color:var(--muted);overflow-wrap:anywhere">No PDF attached</span>
+              <button class="btn rw" id="buPick" type="button">Attach PDF</button>
+              <button class="btn" id="buView" type="button" hidden>View PDF</button>
+              <button class="btn rw" id="buDel" type="button" hidden>Remove</button>
             </div>
+            <button class="fname" id="buInfo" type="button" disabled>No PDF attached</button>
+            <div class="flimit">PDF only · above 15 MB is stored on the office PC · no preview above 100 MB</div>
           </div>
         </div>
         <label class="full">Address<textarea id="cAddr" maxlength="300"></textarea></label>
@@ -546,8 +567,9 @@ textarea{resize:vertical;min-height:64px}
               <button class="btn rw" id="smPick" type="button">Attach PDF</button>
               <button class="btn" id="smView" type="button" hidden>View PDF</button>
               <button class="btn rw" id="smDel" type="button" hidden>Remove</button>
-              <span id="smInfo" style="color:var(--muted);overflow-wrap:anywhere">No PDF attached</span>
             </div>
+            <button class="fname" id="smInfo" type="button" disabled>No PDF attached</button>
+            <div class="flimit">PDF only · above 15 MB is stored on the office PC · no preview above 100 MB</div>
           </div>
           <div>
             <div style="margin-bottom:4px">Final Sale Deed (PDF)</div>
@@ -556,8 +578,9 @@ textarea{resize:vertical;min-height:64px}
               <button class="btn rw" id="sfPick" type="button">Attach PDF</button>
               <button class="btn" id="sfView" type="button" hidden>View PDF</button>
               <button class="btn rw" id="sfDel" type="button" hidden>Remove</button>
-              <span id="sfInfo" style="color:var(--muted);overflow-wrap:anywhere">No PDF attached</span>
             </div>
+            <button class="fname" id="sfInfo" type="button" disabled>No PDF attached</button>
+            <div class="flimit">PDF only · above 15 MB is stored on the office PC · no preview above 100 MB</div>
           </div>
         </div>
         <div class="full cdgrid" id="fdRow" hidden style="font-size:13px">
@@ -568,21 +591,12 @@ textarea{resize:vertical;min-height:64px}
               <button class="btn rw" id="fdPick" type="button">Attach PDF</button>
               <button class="btn" id="fdView" type="button" hidden>View PDF</button>
               <button class="btn rw" id="fdDel" type="button" hidden>Remove</button>
-              <span id="fdInfo" style="color:var(--muted);overflow-wrap:anywhere">No PDF attached</span>
             </div>
+            <button class="fname" id="fdInfo" type="button" disabled>No PDF attached</button>
+            <div class="flimit">PDF only · above 15 MB is stored on the office PC · no preview above 100 MB</div>
           </div>
         </div>
         <div class="full cdgrid" id="tfRow" hidden style="font-size:13px">
-          <div>
-            <div style="margin-bottom:4px">Title form (PDF)</div>
-            <input id="tfFile" type="file" accept="application/pdf,.pdf" hidden>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <button class="btn rw" id="tfPick" type="button">Attach PDF</button>
-              <button class="btn" id="tfView" type="button" hidden>View PDF</button>
-              <button class="btn rw" id="tfDel" type="button" hidden>Remove</button>
-              <span id="tfInfo" style="color:var(--muted);overflow-wrap:anywhere">No PDF attached</span>
-            </div>
-          </div>
           <div>
             <div style="margin-bottom:4px">Search (PDF)</div>
             <input id="tsFile" type="file" accept="application/pdf,.pdf" hidden>
@@ -590,8 +604,9 @@ textarea{resize:vertical;min-height:64px}
               <button class="btn rw" id="tsPick" type="button">Attach PDF</button>
               <button class="btn" id="tsView" type="button" hidden>View PDF</button>
               <button class="btn rw" id="tsDel" type="button" hidden>Remove</button>
-              <span id="tsInfo" style="color:var(--muted);overflow-wrap:anywhere">No PDF attached</span>
             </div>
+            <button class="fname" id="tsInfo" type="button" disabled>No PDF attached</button>
+            <div class="flimit">PDF only · above 15 MB is stored on the office PC · no preview above 100 MB</div>
           </div>
           <div>
             <div style="margin-bottom:4px">Title Report (PDF)</div>
@@ -600,12 +615,45 @@ textarea{resize:vertical;min-height:64px}
               <button class="btn rw" id="trPick" type="button">Attach PDF</button>
               <button class="btn" id="trView" type="button" hidden>View PDF</button>
               <button class="btn rw" id="trDel" type="button" hidden>Remove</button>
-              <span id="trInfo" style="color:var(--muted);overflow-wrap:anywhere">No PDF attached</span>
             </div>
+            <button class="fname" id="trInfo" type="button" disabled>No PDF attached</button>
+            <div class="flimit">PDF only · above 15 MB is stored on the office PC · no preview above 100 MB</div>
           </div>
         </div>
       </div>
     </details>
+    <div class="paybox" id="pdRow">
+      <div class="payhead">Property documents</div>
+      <div style="font-size:13px">
+        <div>
+          <div style="margin-bottom:4px">Property document (PDF)</div>
+          <input id="pdFile" type="file" accept="application/pdf,.pdf" hidden>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn rw" id="pdPick" type="button">Attach PDF</button>
+            <button class="btn" id="pdView" type="button" hidden>View PDF</button>
+            <button class="btn rw" id="pdDel" type="button" hidden>Remove</button>
+          </div>
+          <button class="fname" id="pdInfo" type="button" disabled>No PDF attached</button>
+          <div class="flimit">PDF only · above 15 MB is stored on the office PC · no preview above 100 MB</div>
+        </div>
+      </div>
+      <div class="payhead">Other documents <span>optional · tick what applies</span></div>
+      <div class="chks" id="odList"></div>
+      <label id="odNameLbl" hidden>Other document name<input id="odName" maxlength="120" placeholder="Which document"></label>
+      <div style="font-size:13px">
+        <div>
+          <div style="margin-bottom:4px">Other documents (PDF)</div>
+          <input id="odFile" type="file" accept="application/pdf,.pdf" hidden>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn rw" id="odPick" type="button">Attach PDF</button>
+            <button class="btn" id="odView" type="button" hidden>View PDF</button>
+            <button class="btn rw" id="odDel" type="button" hidden>Remove</button>
+          </div>
+          <button class="fname" id="odInfo" type="button" disabled>No PDF attached</button>
+          <div class="flimit">PDF only · above 15 MB is stored on the office PC · no preview above 100 MB</div>
+        </div>
+      </div>
+    </div>
     <div class="paybox" id="stBox" hidden>
       <div class="payhead">Notary stamp <span>stamp used for this notary work</span></div>
       <div class="cdgrid">
@@ -682,7 +730,7 @@ textarea{resize:vertical;min-height:64px}
   function norm(o,id){
     var st={todo:"not_started",doing:"in_progress",waiting:"on_hold"}[o.status]||o.status;if(!S[st])st="not_started";
     return{id:id,task:o.task||o.matter||o.title||"Task",client:o.client||"",prop:o.prop||"",person:o.person||o.assignee||"",verifier:o.verifier||"",status:st,due:o.due||"",
-      work:o.work||"",cat:o.cat||"",doc:o.doc||"",remarks:o.remarks!=null?o.remarks:(o.task?"":[o.title,o.notes].filter(Boolean).join(" · ")),hold:o.hold||"",cdet:o.cdet&&typeof o.cdet==="object"?o.cdet:{},lease:o.lease&&typeof o.lease==="object"?o.lease:null,stamp:o.stamp&&typeof o.stamp==="object"?o.stamp:null,tform:o.tform&&typeof o.tform==="object"&&o.tform.id?o.tform:null,inq:o.inq&&typeof o.inq==="object"?o.inq:null,panpdf:o.panpdf&&typeof o.panpdf==="object"&&o.panpdf.id?o.panpdf:null,aadhpdf:o.aadhpdf&&typeof o.aadhpdf==="object"&&o.aadhpdf.id?o.aadhpdf:null,smaster:o.smaster&&typeof o.smaster==="object"&&o.smaster.id?o.smaster:null,sfinal:o.sfinal&&typeof o.sfinal==="object"&&o.sfinal.id?o.sfinal:null,tsearch:o.tsearch&&typeof o.tsearch==="object"&&o.tsearch.id?o.tsearch:null,treport:o.treport&&typeof o.treport==="object"&&o.treport.id?o.treport:null,finalpdf:o.finalpdf&&typeof o.finalpdf==="object"&&o.finalpdf.id?o.finalpdf:null,inv:o.inv&&typeof o.inv==="object"&&o.inv.no?o.inv:null,fee:+o.fee||0,pays:Array.isArray(o.pays)?o.pays.filter(function(p){return p&&+p.amt>0}):[],
+      work:o.work||"",cat:o.cat||"",doc:o.doc||"",remarks:o.remarks!=null?o.remarks:(o.task?"":[o.title,o.notes].filter(Boolean).join(" · ")),hold:o.hold||"",cdet:o.cdet&&typeof o.cdet==="object"?o.cdet:{},lease:o.lease&&typeof o.lease==="object"?o.lease:null,stamp:o.stamp&&typeof o.stamp==="object"?o.stamp:null,tform:o.tform&&typeof o.tform==="object"&&o.tform.id?o.tform:null,inq:o.inq&&typeof o.inq==="object"?o.inq:null,panpdf:o.panpdf&&typeof o.panpdf==="object"&&o.panpdf.id?o.panpdf:null,aadhpdf:o.aadhpdf&&typeof o.aadhpdf==="object"&&o.aadhpdf.id?o.aadhpdf:null,sellerpdf:o.sellerpdf&&typeof o.sellerpdf==="object"&&o.sellerpdf.id?o.sellerpdf:null,buyerpdf:o.buyerpdf&&typeof o.buyerpdf==="object"&&o.buyerpdf.id?o.buyerpdf:null,proppdf:o.proppdf&&typeof o.proppdf==="object"&&o.proppdf.id?o.proppdf:null,otherpdf:o.otherpdf&&typeof o.otherpdf==="object"&&o.otherpdf.id?o.otherpdf:null,odocs:Array.isArray(o.odocs)?o.odocs.map(String):[],odname:o.odname||"",smaster:o.smaster&&typeof o.smaster==="object"&&o.smaster.id?o.smaster:null,sfinal:o.sfinal&&typeof o.sfinal==="object"&&o.sfinal.id?o.sfinal:null,tsearch:o.tsearch&&typeof o.tsearch==="object"&&o.tsearch.id?o.tsearch:null,treport:o.treport&&typeof o.treport==="object"&&o.treport.id?o.treport:null,finalpdf:o.finalpdf&&typeof o.finalpdf==="object"&&o.finalpdf.id?o.finalpdf:null,inv:o.inv&&typeof o.inv==="object"&&o.inv.no?o.inv:null,fee:+o.fee||0,pays:Array.isArray(o.pays)?o.pays.filter(function(p){return p&&+p.amt>0}):[],
       createdAt:o.createdAt||0,statusAt:o.statusAt||o.doneAt||o.createdAt||0,doneAt:o.doneAt||0,example:!!o.example};
   }
   function body(t){var b=Object.assign({},t);delete b.id;if(b.cdet&&(b.cdet.pan||b.cdet.aadh)&&own){b.cdet=Object.assign({},b.cdet);delete b.cdet.pan;delete b.cdet.aadh}return b}
@@ -735,7 +783,7 @@ textarea{resize:vertical;min-height:64px}
   function del(t){
     if(own!==true){toast("Only the owner can delete tasks.");return}
     tasks=tasks.filter(function(x){return x.id!==t.id});pSet("t_"+t.id,null);
-    if(db)chain(t.id,function(){return db.collection("tasks").doc(t.id).delete()}).then(function(ok){if(ok)TFS.forEach(function(x){if(t[x[1]])tfDrop(t[x[1]])})});else lsSet("t",tasks);
+    if(db)chain(t.id,function(){return db.collection("tasks").doc(t.id).delete()}).then(function(ok){if(ok)TFS.map(function(x){return x[1]}).concat(TFOLD).forEach(function(k){if(t[k])tfDrop(t[k])})});else lsSet("t",tasks);
     if(!t.example)log((me||"Someone")+' deleted "'+t.task+'"'+(t.client?" · "+t.client:""));
     render();
   }
@@ -1070,12 +1118,17 @@ textarea{resize:vertical;min-height:64px}
     $("dStatus").innerHTML=opts(OPEN.concat(CLOSED),t?t.status:"not_started",S);
     setWCD("d",t?t.work:"",t?t.cat:"",t?t.doc:"");$("dTask").dataset.auto="";$("dTask").value=t?t.task:"";$("dClient").value=t?t.client:"";$("dProp").value=t?t.prop||"":"";staffSel($("dPerson"),"Unassigned",t?t.person:(who!=null?who:me),"");staffSel($("dVerify"),"Not verified yet",t?t.verifier||"":"",$("dPerson").value);
     $("dDue").value=t?t.due:"";$("dFee").value=t&&t.fee?t.fee:"";$("dHold").value=t?t.hold:"";$("dRemarks").value=t?t.remarks:"";
-    renewFrom=null;fillCD(cdOf(t));ooLock($("cdBox"));fillLS(t?t.lease:null);leaseVis();fillST(t?t.stamp:null);fillIQ(t?t.inq:null);TFS.forEach(function(x){tfCur[x[0]]=t&&t[x[1]]?t[x[1]]:null});tfNew=[];tfVis();$("cdBox").open=!t||!Object.keys(t.cdet||{}).length?!t:false;
+    renewFrom=null;fillCD(cdOf(t));ooLock($("cdBox"));fillLS(t?t.lease:null);leaseVis();fillST(t?t.stamp:null);fillIQ(t?t.inq:null);fillOD(t);TFS.forEach(function(x){tfCur[x[0]]=t&&t[x[1]]?t[x[1]]:null});tfNew=[];tfVis();$("cdBox").open=!t||!Object.keys(t.cdet||{}).length?!t:false;
     payList();$("dlg").showModal();
     if(toPay){$("pAmt").focus();$("pAmt").scrollIntoView({block:"center"})}else $("dTask").focus();
   }
   $("newBtn").onclick=function(){openDlg(null)};
   $("cancelBtn").onclick=function(){$("dlg").close()};
+  /* a tap outside the form goes back, same as Cancel; the press must also start outside, so selecting text past the edge does not close it */
+  ["dlg","pvdlg"].forEach(function(id){var d=$(id),out=false;
+    function outside(e){var r=d.getBoundingClientRect();return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)}
+    d.addEventListener("pointerdown",function(e){out=outside(e)});
+    d.addEventListener("click",function(e){if(out&&outside(e))d.close();out=false})});
   /* Sync to PC: leaves a request in the database; the helper program on the office PC sees it, saves the files and leaves its answer */
   $("syncBtn").onclick=function(){
     if(mode!=="db"){toast("Sync works only when the database is connected.");return}
@@ -1091,26 +1144,75 @@ textarea{resize:vertical;min-height:64px}
     b.disabled=true;toast("Asking the office PC to sync…",25000);
     sync.doc("request").set({id:id,at:Date.now(),by:me||""}).then(function(){setTimeout(look,1500)},function(e){b.disabled=false;writeErr(e)})};
   /* Title form PDF (Title Search Report): the file is kept in the database in pieces, apart from the task itself */
-  var TFS=[["tf","tform","tfRow"],["ts","tsearch","tfRow"],["tr","treport","tfRow"],["sm","smaster","sdRow"],["sf","sfinal","sdRow"],["pp","panpdf","idRow"],["ap","aadhpdf","idRow"],["fd","finalpdf","fdRow"]],tfCur={},tfNew=[],tfBusy=false,dlgNo=0,TFMAX=15*1024*1024,TFPART=2400000,filesP=null;
+  var TFS=[["ts","tsearch","tfRow"],["tr","treport","tfRow"],["sm","smaster","sdRow"],["sf","sfinal","sdRow"],["sl","sellerpdf","idRow"],["bu","buyerpdf","idRow"],["pd","proppdf","pdRow"],["od","otherpdf","pdRow"],["fd","finalpdf","fdRow"]],tfCur={},tfBlob={},tfNew=[],tfBusy=false,dlgNo=0,TFBIG=15*1024*1024,TFHUGE=100*1024*1024,TFMAX=2048*1024*1024,TFPART=1800000,filesP=null;
+  /* no longer in the form; PDFs attached earlier stay saved with their task and go only when the task is deleted */
+  var TFOLD=["tform","panpdf","aadhpdf"];
+  var ODOCS=["Index-II","7/12 & 8-A","Property card","Tax bill","Light bill","Share certificate","Society NOC","BU permission","Approved plan","Allotment / possession letter","Power of attorney","Bank / loan papers","Other"];
+  $("odList").innerHTML=ODOCS.map(function(d){return'<label><input type="checkbox" value="'+esc(d)+'">'+esc(d)+"</label>"}).join("");
+  function odBoxes(){return Array.prototype.slice.call($("odList").querySelectorAll("input"))}
+  function odRead(){return odBoxes().filter(function(b){return b.checked}).map(function(b){return b.value})}
+  function odVis(){var on=odRead().indexOf("Other")>=0;$("odNameLbl").hidden=!on;return on}
+  function fillOD(t){var l=t&&t.odocs||[];odBoxes().forEach(function(b){b.checked=l.indexOf(b.value)>=0});$("odName").value=t&&t.odname||"";odVis()}
+  $("odList").addEventListener("change",odVis);
   function tfStore(){return filesP||(filesP=window.claude&&window.claude.use?window.claude.use("files"):Promise.resolve(null))}
   function tfSize(n){return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
-  function tfVis(){var sd=/sale\s*deed/i,want={idRow:$("dWork").value!=="Inquiry",tfRow:$("dWork").value==="Title Search Report",sdRow:$("dWork").value!=="Inquiry"&&(sd.test($("dTask").value)||sd.test($("dDoc").value))},on=false;want.fdRow=$("dWork").value!=="Inquiry"&&!want.tfRow&&!want.sdRow;
+  function tfVis(){var sd=/sale\s*deed/i,want={idRow:$("dWork").value!=="Inquiry",pdRow:$("dWork").value!=="Inquiry",tfRow:$("dWork").value==="Title Search Report",sdRow:$("dWork").value!=="Inquiry"&&(sd.test($("dTask").value)||sd.test($("dDoc").value))},on=false;want.fdRow=$("dWork").value!=="Inquiry"&&!want.tfRow&&!want.sdRow;
     Object.keys(want).forEach(function(r){var v=want[r]||TFS.some(function(x){return x[2]===r&&tfCur[x[0]]});$(r).hidden=!v;on=on||v});
-    TFS.forEach(function(x){var p=x[0],c=tfCur[p];$(p+"View").hidden=$(p+"Del").hidden=!c||tfBusy;$(p+"Pick").disabled=tfBusy;
-      $(p+"Pick").textContent=c?"Replace PDF":"Attach PDF";if(!tfBusy)$(p+"Info").textContent=c?c.name+" · "+tfSize(c.size):"No PDF attached"});return on}
-  function tfDrop(f){tfStore().then(function(st){if(st)for(var i=0;i<f.parts;i++)st.del(f.id+"_"+i).catch(function(){})})}
-  function tfRead(f){return tfStore().then(function(st){if(!st)throw new Error("no store");var a=[];for(var i=0;i<f.parts;i++)a.push(st.get(f.id+"_"+i));return Promise.all(a)}).then(function(ps){
-    var bin=atob(ps.map(function(x){if(!x||!x.b64)throw new Error("missing");return x.b64}).join("")),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:"application/pdf"})})}
-  function tfOpen(f){var app=window.trackerApp;if(app&&app.standalone){toast("Opening PDF…");tfRead(f).then(function(b){app.offer(b,f.name)},function(){toast("Couldn't open the PDF. Check the internet and try again.")});return}
-    var w=null;try{w=window.open("","_blank")}catch(e){}toast("Opening PDF…");
-    tfRead(f).then(function(b){var url=URL.createObjectURL(b);if(w&&!w.closed)w.location.href=url;else{var a=document.createElement("a");a.href=url;a.download=f.name||"title-form.pdf";document.body.appendChild(a);a.click();a.remove()}setTimeout(function(){URL.revokeObjectURL(url)},600000)},
-      function(){if(w)w.close();toast("Couldn't open the PDF. Check the internet and try again.")})}
-  function tfBad(file){return!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf"?"Please choose a PDF file.":!file.size?"This PDF is empty. Please choose another file.":file.size>TFMAX?"This PDF is "+tfSize(file.size)+". The limit is 15 MB.":mode!=="db"?"PDF can be attached only when the database is connected.":""}
-  function tfSend(file,prog){return new Promise(function(ok,no){var rd=new FileReader();rd.onerror=function(){no("Couldn't read the file.")};
-    rd.onload=function(){var b64=String(rd.result).split(",")[1]||"",n=Math.max(1,Math.ceil(b64.length/TFPART)),f={id:uid("f"),name:file.name.slice(0,120),size:file.size,parts:n,at:Date.now()};
-      tfStore().then(function(st){if(!st)throw new Error("no store");var i=0;function next(){if(i>=n)return;var k=i++;prog(Math.round(k/n*100));return st.put(f.id+"_"+k,{b64:b64.substr(k*TFPART,TFPART)}).then(next)}return next()})
-        .then(function(){ok(f)},function(){tfDrop(f);no("Couldn't upload the PDF. Check the internet and try again.")})};
-    rd.readAsDataURL(file)})}
+    TFS.forEach(function(x){var p=x[0],c=tfCur[p];$(p+"Del").hidden=!c||tfBusy;$(p+"View").hidden=!c||tfBusy||!!c.huge;$(p+"Pick").disabled=tfBusy;$(p+"Info").disabled=!c||tfBusy||!!c.huge;
+      $(p+"Pick").textContent=c?"Replace PDF":"Attach PDF";if(!tfBusy)$(p+"Info").textContent=c?"📄 "+c.name+" · "+tfSize(c.size)+(c.big?" · on office PC":"")+(c.huge?" · too large to preview":""):"No PDF attached"});return on}
+  function tfDrop(f){if(f.huge){if(db)db.collection("sync").doc("drop_"+f.id).set({at:Date.now()}).catch(function(){});return}tfStore().then(function(st){if(st)for(var i=0;i<f.parts;i++)st.del(f.id+"_"+i).catch(function(){})})}
+  function tfParts(f,n){return tfStore().then(function(st){if(!st)throw new Error("no store");var out=[],i=0;
+    function next(){if(i>=n)return;var k=i++;return st.get(f.id+"_"+k).then(function(x){if(!x||!x.b64)throw new Error("missing");var bin=atob(x.b64),u=new Uint8Array(bin.length);for(var q=0;q<bin.length;q++)u[q]=bin.charCodeAt(q);out[k]=u;return next()})}
+    return Promise.all([next(),next(),next()]).then(function(){return new Blob(out,{type:"application/pdf"})})})}
+  /* Files above 15 MB are kept on the office PC only. The PC's sync program saves them, removes them online, and lends them back for a short time when asked. */
+  function pcAsk(){if(db)db.collection("sync").doc("request").set({id:uid("s"),at:Date.now(),by:me||""}).catch(function(){})}
+  function pcGet(f,say){var d=db.collection("sync").doc("want_"+f.id),t0=Date.now();say("This large file is on the office PC. Getting it from there…");
+    return d.set({id:f.id,at:t0}).then(function(){return new Promise(function(ok,no){(function look(){d.get().then(function(x){var r=x.exists?x.data():{};
+      if(r.state==="ready"&&r.parts){tfParts(f,r.parts).then(ok,no);return}
+      if(r.state==="missing"){no({say:"This file is no longer in its folder on the office PC. It may have been moved or renamed there."});return}
+      if(Date.now()-t0>(r.state==="working"?240000:40000)){no({say:"The office PC did not answer. It may be off. This large file can be opened when it is on."});return}
+      setTimeout(look,1500)},no)})()})})}
+  function tfRead(f,say){if(tfBlob[f.id])return Promise.resolve(tfBlob[f.id]);return tfParts(f,f.parts).catch(function(e){if(f.big&&db&&e&&e.message==="missing")return pcGet(f,say||function(){});throw e})}
+  /* Preview: the PDF is drawn page by page on this screen (app/pdfjs), as phones cannot show a PDF inside a page. Only pages near the screen are kept drawn. */
+  var pvNo=0,pvBlob=null,pvFile=null,pvDoc=null,pvEye=null,pvLib=null;
+  function pvLoad(){return pvLib||(pvLib=import("/app/pdfjs/pdf.min.mjs").then(function(l){l.GlobalWorkerOptions.workerSrc="/app/pdfjs/pdf.worker.min.mjs";return l},function(e){pvLib=null;throw e}))}
+  function pvMsg(m){var d=document.createElement("div");d.className="pvmsg";d.textContent=m;$("pvBody").replaceChildren(d)}
+  function pvEnd(){pvNo++;if(pvEye)pvEye.disconnect();if(pvDoc)pvDoc.destroy();pvEye=pvDoc=pvBlob=null;$("pvBody").replaceChildren()}
+  function tfOpen(f){if(f.huge){toast("This file is "+tfSize(f.size)+", too large to preview. Open it from its folder on the office PC.",7000);return}pvEnd();var no=pvNo;pvFile=f;$("pvName").textContent=f.name;$("pvTab").hidden=!!(window.trackerApp&&window.trackerApp.standalone);$("pvTab").disabled=$("pvSave").disabled=true;pvMsg("Opening PDF…");if(!$("pvdlg").open)$("pvdlg").showModal();
+    tfRead(f,function(m){if(no===pvNo)pvMsg(m)}).then(function(b){if(no!==pvNo)return;pvBlob=b;$("pvTab").disabled=$("pvSave").disabled=false;
+      return Promise.all([pvLoad(),b.arrayBuffer()]).then(function(r){if(no!==pvNo)return;pvDoc=r[0].getDocument({data:new Uint8Array(r[1]),isEvalSupported:false});return pvDoc.promise}).then(function(d){return d&&no===pvNo?pvShow(d,no):null})
+        .catch(function(e){if(no===pvNo)pvMsg(e&&e.name==="PasswordException"?"This PDF has a password, so it cannot be previewed here. Press Download to open it.":"This PDF cannot be previewed here. Press Download to open it.")})},
+      function(e){if(no===pvNo)pvMsg(e&&e.say||"Couldn't open the PDF. Check the internet and try again.")})}
+  function pvShow(d,no){return d.getPage(1).then(function(p1){if(no!==pvNo)return;
+    var body=$("pvBody"),v1=p1.getViewport({scale:1}),w=Math.max(200,body.clientWidth-20);body.replaceChildren();
+    function draw(box){if(box.job)return;var job=box.job={};d.getPage(box.pg).then(function(p){if(box.job!==job||no!==pvNo)return;
+      var v=p.getViewport({scale:1}),dpr=Math.min(2,window.devicePixelRatio||1),c=document.createElement("canvas");v=p.getViewport({scale:w/v.width*dpr});c.width=Math.floor(v.width);c.height=Math.floor(v.height);box.style.height=v.height/dpr+"px";
+      job.t=p.render({canvasContext:c.getContext("2d"),viewport:v});return job.t.promise.then(function(){if(box.job===job)box.replaceChildren(c)})}).catch(function(){})}
+    function drop(box){if(!box.job)return;if(box.job.t)box.job.t.cancel();box.job=null;var c=box.querySelector("canvas");if(c)c.width=c.height=0;box.replaceChildren()}
+    pvEye=new IntersectionObserver(function(l){l.forEach(function(x){if(x.isIntersecting)draw(x.target);else drop(x.target)})},{root:body,rootMargin:"800px 0px"});
+    for(var i=1;i<=d.numPages;i++){var b=document.createElement("div");b.className="pvpg";b.pg=i;b.style.width=w+"px";b.style.height=w*v1.height/v1.width+"px";body.appendChild(b);pvEye.observe(b)}
+    body.scrollTop=0})}
+  $("pvClose").onclick=function(){$("pvdlg").close()};
+  $("pvdlg").addEventListener("close",pvEnd);
+  $("pvTab").onclick=function(){if(!pvBlob)return;var url=URL.createObjectURL(pvBlob);window.open(url,"_blank");setTimeout(function(){URL.revokeObjectURL(url)},600000)};
+  $("pvSave").onclick=function(){if(!pvBlob)return;var app=window.trackerApp;if(app&&app.standalone){app.offer(pvBlob,pvFile.name);return}
+    var url=URL.createObjectURL(pvBlob),a=document.createElement("a");a.href=url;a.download=pvFile.name||"document.pdf";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},600000)};
+  function tfBad(file){return!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf"?"Please choose a PDF file.":!file.size?"This PDF is empty. Please choose another file.":file.size>TFMAX?"This PDF is "+tfSize(file.size)+". The limit is 2 GB.":mode!=="db"?"PDF can be attached only when the database is connected.":""}
+  function tfPiece(b){return new Promise(function(ok,no){var rd=new FileReader();rd.onerror=function(){no(new Error("read"))};rd.onload=function(){ok(String(rd.result).split(",")[1]||"")};rd.readAsDataURL(b)})}
+  /* Above 100 MB: the office PC collects the pieces while they are being uploaded, so only a few are online at a time. The PC has to be on. */
+  function tfSendHuge(file,prog){var n=Math.ceil(file.size/TFPART),f={id:uid("f"),name:file.name.slice(0,120),size:file.size,parts:n,at:Date.now(),big:1,huge:1},d=db.collection("sync").doc("put_"+f.id),got=-1,moved=Date.now();
+    function wait(ok){return d.get().then(function(x){var r=x.exists?x.data():{};if(prog(Math.round(Math.max(got,0)/n*100))===false)throw{say:"Upload cancelled."};if(r.state==="full")throw{say:"The office PC does not have enough free space for this file."};
+      if(r.pc&&r.got>got){got=r.got;moved=Date.now()}if(ok())return;
+      if(Date.now()-moved>(got<0?40000:120000))throw{say:got<0?"The office PC did not answer. Files above 100 MB can be uploaded only while it is on.":"The office PC stopped answering, so the upload was stopped. Please try again."};
+      return new Promise(function(r){setTimeout(r,1000)}).then(function(){return wait(ok)})})}
+    return tfStore().then(function(st){if(!st)throw new Error("no store");
+      return d.set({at:Date.now(),parts:n,size:file.size}).then(function(){return wait(function(){return got>=0})}).then(function(){var i=0;
+        function next(){if(i>=n)return;var k=i++;return(k-got>=15?wait(function(){return k-got<15}):Promise.resolve()).then(function(){if(prog(Math.round(k/n*100))===false)throw{say:"Upload cancelled."};return tfPiece(file.slice(k*TFPART,(k+1)*TFPART))}).then(function(b){return st.put(f.id+"_"+k,{b64:b})}).then(next)}
+        return next()}).then(function(){return wait(function(){return got>=n})})})
+      .then(function(){return f},function(e){tfDrop(f);throw e&&e.say||(e&&e.message==="read"?"Couldn't read the file.":"Couldn't upload the PDF. Check the internet and try again.")})}
+  function tfSend(file,prog){if(file.size>TFHUGE)return tfSendHuge(file,prog);var n=Math.max(1,Math.ceil(file.size/TFPART)),f={id:uid("f"),name:file.name.slice(0,120),size:file.size,parts:n,at:Date.now()};if(file.size>TFBIG)f.big=1;
+    return tfStore().then(function(st){if(!st)throw new Error("no store");var i=0;function next(){if(i>=n)return;var k=i++;prog(Math.round(k/n*100));return tfPiece(file.slice(k*TFPART,(k+1)*TFPART)).then(function(b){return st.put(f.id+"_"+k,{b64:b})}).then(next)}return next()})
+      .then(function(){tfBlob[f.id]=file;return f},function(e){tfDrop(f);throw e&&e.message==="read"?"Couldn't read the file.":"Couldn't upload the PDF. Check the internet and try again."})}
   /* Final document of a finished task, uploaded and opened from the task lists. Sale deeds and title reports keep using their own box in the form. */
   var finUp={},finFor=null;
   window.trackerBusy=function(){return tfBusy||Object.keys(finUp).length>0};
@@ -1128,18 +1230,18 @@ textarea{resize:vertical;min-height:64px}
     tfSend(file,function(p){finUp[id]=p;render()}).then(function(f){delete finUp[id];var t=find(id);if(!t){tfDrop(f);render();toast("This task was deleted, so the PDF was not kept.");return}
       var k=finKey(t),old=t[k],n=Object.assign({},t);n[k]=f;var saved=put(n,'uploaded the final PDF for "'+t.task+'"'+(t.client?" · "+t.client:""));
       if(editing&&editing.id===id&&$("dlg").open){editing=n;TFS.forEach(function(x){if(x[1]===k&&(!tfCur[x[0]]||(old&&tfCur[x[0]].id===old.id)))tfCur[x[0]]=f});tfVis()}
-      return saved.then(function(ok){if(!ok)return;if(old)tfDrop(old);toast("Final PDF uploaded")})},function(m){delete finUp[id];render();toast(m)})});
+      return saved.then(function(ok){if(!ok)return;if(old)tfDrop(old);if(f.big)pcAsk();toast("Final PDF uploaded")})},function(m){delete finUp[id];render();toast(m)})});
   TFS.forEach(function(x){var p=x[0];
   $(p+"Pick").onclick=function(){$(p+"File").value="";$(p+"File").click()};
-  $(p+"View").onclick=function(){if(tfCur[p])tfOpen(tfCur[p])};
+  $(p+"Info").onclick=$(p+"View").onclick=function(){if(tfCur[p])tfOpen(tfCur[p])};
   $(p+"Del").onclick=function(){tfCur[p]=null;tfVis()};
   $(p+"File").addEventListener("change",function(){var file=this.files&&this.files[0];this.value="";if(!file)return;
     var bad=tfBad(file);if(bad){toast(bad);return}
     var no=dlgNo;tfBusy=true;tfVis();$(p+"Info").textContent="Uploading "+file.name+"…";
-    tfSend(file,function(n){if(no===dlgNo)$(p+"Info").textContent="Uploading "+file.name+"… "+n+"%"})
+    tfSend(file,function(n){if(no!==dlgNo||!$("dlg").open)return false;$(p+"Info").textContent="Uploading "+file.name+"… "+n+"%"})
       .then(function(f){if(no!==dlgNo||!$("dlg").open){tfDrop(f);if(no===dlgNo)tfBusy=false;return}tfBusy=false;tfNew.push(f);tfCur[p]=f;tfVis();toast("PDF attached. Press Save task to keep it.")},function(m){if(no!==dlgNo)return;tfBusy=false;tfVis();toast(m)})})});
   $("dWork").addEventListener("change",tfVis);
-  $("dlg").addEventListener("close",function(){tfNew.forEach(function(f){if(tfKeep.indexOf(f.id)<0)tfDrop(f)});tfNew=[];tfKeep=[]});
+  $("dlg").addEventListener("close",function(){tfNew.forEach(function(f){if(tfKeep.indexOf(f.id)<0)tfDrop(f)});tfNew=[];tfKeep=[];tfBlob={}});
   var tfKeep=[];
   function payKey(p){return[p.at||"",p.amt,p.date,p.mode,p.acct,p.by,p.ref].join("|")}
   /* The form was filled from "was". Boxes not changed here take what is saved now ("live"), and payments others added meanwhile are kept. */
@@ -1159,7 +1261,7 @@ textarea{resize:vertical;min-height:64px}
     var s=$("dStatus").value;
     if(s!==t.status){t.statusAt=Date.now();if(OPEN.indexOf(s)>=0)t.doneAt=0;else if(!t.doneAt)t.doneAt=Date.now()}
     t.work=$("dWork").value;t.cat=$("dCat").value;t.doc=$("dDoc").value;t.task=task;t.client=$("dClient").value.trim();t.prop=$("dProp").value.trim();t.person=$("dPerson").value.trim();t.verifier=$("dVerify").value.trim();t.status=s;t.due=$("dDue").value;
-    var had=(t.pays||[]).map(payKey);t.pays=dPays.slice();t.fee=Math.max(0,+$("dFee").value||0);t.hold=$("dHold").value.trim();t.remarks=$("dRemarks").value.trim();t.example=false;
+    var had=(t.pays||[]).map(payKey);t.pays=dPays.slice();t.fee=Math.max(0,+$("dFee").value||0);t.hold=$("dHold").value.trim();t.remarks=$("dRemarks").value.trim();t.example=false;t.odocs=odRead();t.odname=odVis()?$("odName").value.trim():"";
     t.cdet=readObj(CDF);if(own!==true&&editing&&editing.cdet){if(editing.cdet.pan)t.cdet.pan=editing.cdet.pan;if(editing.cdet.aadh)t.cdet.aadh=editing.cdet.aadh}var L=readObj(LSF),oldL=editing&&editing.lease;
     t.lease=leaseVis()&&(L.prop||L.start||L.end)?L:null;var SP=readObj(STF);t.stamp=stVis()&&(SP.amt||SP.no||SP.reg)?SP:null;
     t.inq=iqVis()?readObj(IQF):null;if(t.inq&&t.inq.mob&&!t.cdet.mob)t.cdet.mob=t.inq.mob;
@@ -1168,8 +1270,8 @@ textarea{resize:vertical;min-height:64px}
     TFS.forEach(function(x){var c=tfCur[x[0]],oldF=editing&&editing[x[1]];if(live&&(c?c.id:"")===(oldF?oldF.id:"")){t[x[1]]=live[x[1]];return}t[x[1]]=c;if(c)tfKeep.push(c.id);if(oldF)gone.push(oldF)});
     if(t.lease&&oldL&&oldL.closed&&oldL.end===t.lease.end){t.lease.closed=oldL.closed;if(oldL.renewedBy)t.lease.renewedBy=oldL.renewedBy}
     t.pays.filter(function(p){return had.indexOf(payKey(p))<0}).forEach(function(p){log((me||"Someone")+" recorded "+inr(+p.amt)+" "+payTxt(p)+' for "'+t.task+'"'+(t.client?" · "+t.client:""))});
-    t=keepLive(t,editing,live);
-    $("dlg").close();put(t,(editing?"edited":"added")+' "'+t.task+'"'+(t.client?" · "+t.client:"")).then(function(ok){if(ok)gone.forEach(tfDrop)});toast(editing?"Task updated":"Task added");
+    t=keepLive(t,editing,live);var toPc=TFS.some(function(x){var c=t[x[1]];return c&&c.big&&tfKeep.indexOf(c.id)>=0});
+    $("dlg").close();put(t,(editing?"edited":"added")+' "'+t.task+'"'+(t.client?" · "+t.client:"")).then(function(ok){if(ok){gone.forEach(tfDrop);if(toPc)pcAsk()}});toast(editing?"Task updated":"Task added");
     if(renewFrom){var o=find(renewFrom);renewFrom=null;if(o&&o.lease){var on=Object.assign({},o);on.lease=Object.assign({},o.lease,{closed:"renewed",renewedBy:t.id});put(on,"marked "+(o.client||o.task)+" agreement as renewed")}}
   });
   $("tabs").addEventListener("click",function(e){var b=e.target.closest(".tab");if(b)go(b.dataset.tab)});
