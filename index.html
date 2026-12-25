@@ -105,7 +105,7 @@ h1{font-size:20px;margin:0;font-weight:700}
 .act{font-size:13px;padding:5px 0;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:space-between}
 .act:first-child{border-top:0} .act time{color:var(--muted);font-size:12px;white-space:nowrap}
 
-.stats{display:grid;grid-template-columns:2fr repeat(5,minmax(0,1fr));gap:8px}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.stats .stat:first-child{grid-column:span 2}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
 .seg button{border:0;background:none;padding:7px 12px;cursor:pointer;font-weight:500;color:var(--muted);white-space:nowrap}
 .seg button+button{border-left:1px solid var(--line)}
@@ -147,6 +147,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .paybox{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--soft)}
 .fname{display:block;border:0;background:none;padding:6px 0 2px;text-align:left;font-size:13.5px;font-weight:600;color:var(--accent);text-decoration:underline;cursor:pointer;overflow-wrap:anywhere}
 .fname:disabled{color:var(--muted);font-weight:400;text-decoration:none;cursor:default}
+.keptrow{padding:8px 2px;border-top:1px solid var(--line);font-size:13.5px}.keptrow:first-child{border-top:0}.keptrow small{color:var(--muted)}
 .flimit{font-size:12px;color:var(--muted)}
 #pvdlg{width:min(900px,calc(100vw - 24px));height:calc(100vh - 24px)}
 #pvdlg[open]{display:flex;flex-direction:column}
@@ -156,7 +157,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pvpg{background:#fff;margin:0 auto 10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .pvpg canvas{display:block;width:100%;height:100%}
 .pvmsg{padding:40px 16px;text-align:center;color:var(--muted)}
-@media (max-width:640px){#pvdlg{width:100vw;height:100dvh}}
+@media (max-width:640px){#pvdlg{width:100vw;height:100dvh}#edlg,#fdlg{width:calc(100vw - 32px);height:fit-content;max-height:80dvh;margin:auto;border-radius:12px}}
 .chks{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px}
 .chks label{flex-direction:row;align-items:center;gap:8px;font-size:13.5px;color:var(--ink);min-height:32px;cursor:pointer}
 .chks input{width:18px;height:18px;flex:none;padding:0;margin:0;accent-color:var(--accent)}
@@ -331,7 +332,6 @@ textarea{resize:vertical;min-height:64px}
       <button class="btn" id="filtBtn" type="button" aria-expanded="false">Filters</button>
       <button class="btn" id="clearBtn" type="button">✕ Clear</button>
       <span class="lines" id="lines"></span>
-      <div class="seg" id="viewSeg" role="group" aria-label="Show"><button type="button" data-view="open">Open</button><button type="button" data-view="closed">✓ Finished</button><button type="button" data-view="all">All</button></div>
     </div>
     <div class="tw"><table><thead>
       <tr><th>#</th><th>Task <button type="button" class="plus rw" id="plusBtn" aria-label="Add new task" title="Add new task">+</button></th><th>Client</th><th>Property</th><th>Person</th><th>Status</th><th>Due</th><th>Remarks</th><th></th></tr>
@@ -384,6 +384,15 @@ textarea{resize:vertical;min-height:64px}
     <div class="tw" id="kList"></div>
   </section>
 
+  <section class="page" id="p-ended" hidden>
+    <h1>Ended Tasks</h1>
+    <div class="tools"><select id="eSpan" aria-label="Ended in"><option value="7">Last 7 days</option><option value="14" selected>Last 2 weeks</option><option value="30">Last 30 days</option><option value="90">Last 3 months</option><option value="180">Last 6 months</option><option value="365">Last 1 year</option><option value="all">All ended tasks</option><option value="own">Choose dates…</option></select>
+      <label id="eDates" hidden style="flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap">From <input id="eFrom" type="date" aria-label="Ended from" style="width:auto"> to <input id="eTo" type="date" aria-label="Ended up to" style="width:auto"></label>
+      <select id="ePerson" aria-label="Person"></select><select id="eWork" aria-label="Kind of work"></select><select id="eStatus" aria-label="Status"></select>
+      <input type="search" id="eQ" placeholder="Search client, task, property" aria-label="Search ended tasks"><button class="btn small" id="eClear" type="button">Clear</button><span class="lines" id="eLines"></span></div>
+    <div class="tw" id="endBody"></div>
+  </section>
+
   <section class="page" id="p-setup" hidden>
     <h1>Settings</h1>
     <div class="card" id="appCard"><h2>Mobile app <small>Android and iPhone</small></h2><p id="appHow" style="margin:8px 0 0;font-size:13.5px"></p><button class="btn primary" id="appBtn" type="button" style="margin-top:10px" hidden>Install app</button></div>
@@ -400,6 +409,7 @@ textarea{resize:vertical;min-height:64px}
         <div class="eyebrow" style="margin-top:12px">Offices</div><div class="chips" id="kOffChips"></div>
         <form class="addrow rw" id="kOffForm"><input id="kOffIn" maxlength="80" placeholder="Add an office, e.g. Sanand Mamlatdar Office"><button class="btn" type="submit">Add</button></form></div>
     </div>
+    <div class="card"><h2>Deleted tasks <small>hidden from the lists but kept in the database with their PDFs</small></h2><div id="keptList" style="margin-top:8px"></div></div>
   </section>
 </main>
 
@@ -407,6 +417,11 @@ textarea{resize:vertical;min-height:64px}
   <div class="pvbar"><b id="pvName"></b><button class="btn" id="pvTab" type="button">New tab</button><button class="btn" id="pvSave" type="button">Download</button><button class="btn primary" id="pvClose" type="button">Close</button></div>
   <div id="pvBody" tabindex="0"></div>
 </dialog>
+<dialog id="edlg"><form method="dialog"><h2 id="eTitle"></h2><p id="eTxt" style="margin:0;font-size:14px"></p>
+  <div class="actions"><button class="btn" type="submit">Cancel</button><button class="btn" id="eNoBill" type="button">Not to bill</button><button class="btn primary" id="eRecv" type="button">Payment received</button><button class="btn primary" id="eUp" type="button">⬆ Upload Final PDF</button></div></form></dialog>
+<dialog id="fdlg"><form method="dialog"><h2>Free up online space?</h2><p id="fTxt" style="margin:0;font-size:14px"></p>
+  <p style="margin:0;font-size:13px;color:var(--muted)">After this, these PDFs can be opened here only while the office PC is on. Nothing is deleted from the PC, and a PDF that is not safely on the PC stays online.</p>
+  <div class="actions"><button class="btn primary" id="fNo" type="submit">Keep online</button><button class="btn danger" id="fYes" type="button">Delete online copies</button></div></form></dialog>
 <dialog id="appDlg"><form method="dialog">
   <h2>Get the Task Tracker app</h2>
   <button class="btn primary" id="appNow" type="button" hidden>Install on this device</button>
@@ -578,6 +593,7 @@ textarea{resize:vertical;min-height:64px}
               <button class="btn rw" id="sfPick" type="button">Attach PDF</button>
               <button class="btn" id="sfView" type="button" hidden>View PDF</button>
               <button class="btn rw" id="sfDel" type="button" hidden>Remove</button>
+              <button class="btn primary rw" id="sfEnd" type="button" hidden>✓ End task</button>
             </div>
             <button class="fname" id="sfInfo" type="button" disabled>No PDF attached</button>
             <div class="flimit">PDF only · above 15 MB is stored on the office PC · no preview above 100 MB</div>
@@ -591,6 +607,7 @@ textarea{resize:vertical;min-height:64px}
               <button class="btn rw" id="fdPick" type="button">Attach PDF</button>
               <button class="btn" id="fdView" type="button" hidden>View PDF</button>
               <button class="btn rw" id="fdDel" type="button" hidden>Remove</button>
+              <button class="btn primary rw" id="fdEnd" type="button" hidden>✓ End task</button>
             </div>
             <button class="fname" id="fdInfo" type="button" disabled>No PDF attached</button>
             <div class="flimit">PDF only · above 15 MB is stored on the office PC · no preview above 100 MB</div>
@@ -615,6 +632,7 @@ textarea{resize:vertical;min-height:64px}
               <button class="btn rw" id="trPick" type="button">Attach PDF</button>
               <button class="btn" id="trView" type="button" hidden>View PDF</button>
               <button class="btn rw" id="trDel" type="button" hidden>Remove</button>
+              <button class="btn primary rw" id="trEnd" type="button" hidden>✓ End task</button>
             </div>
             <button class="fname" id="trInfo" type="button" disabled>No PDF attached</button>
             <div class="flimit">PDF only · above 15 MB is stored on the office PC · no preview above 100 MB</div>
@@ -705,15 +723,15 @@ textarea{resize:vertical;min-height:64px}
 <script>
 (function(){
   var S={not_started:"Not Started",in_progress:"In Progress",on_hold:"On Hold",review:"Ready for Review",done:"Done",billed:"Billed",received:"Received",no_bill:"Not to Bill"};
-  var OPEN=["not_started","in_progress","on_hold","review"],CLOSED=["done","billed","received","no_bill"];
+  var OPEN=["not_started","in_progress","on_hold","review"],CLOSED=["done","billed","received","no_bill"],ENDST=["received","no_bill","done"];
   var TYPES=["Sale Deed","Title Clearance / Public Notice","Will","Leave & License","Power of Attorney","Release Deed","Gift Deed","Court Matter","Revenue / 7-12 Work","Other"];
-  var TABS=[["dashboard","Dashboard"],["tasks","Tasks"],["fees","Fees"],["clients","Clients"],["activity","Activity"],["wa","WhatsApp"],["imp","IMP Contacts"],["setup","Settings"]];
+  var TABS=[["dashboard","Dashboard"],["tasks","Tasks"],["fees","Fees"],["clients","Clients"],["activity","Activity"],["wa","WhatsApp"],["imp","IMP Contacts"],["ended","Ended Tasks"],["setup","Settings"]];
   var DAY=864e5,LS="pujara-tracker-";
   var $=function(id){return document.getElementById(id)};
   var ACCTS=["Satish A/c","Neha A/c","Hasmukhbhai A/c"],DEF={types:null,accounts:ACCTS},dPays=[];
   var tasks=[],cfg={staff:[],types:[],accounts:[],sinfo:{},kroles:[],koffs:[]},acts=[],mode="loading",db=null,stale=false,chains={},editing=null,pending=false;
   var priv={},own=null,privOK=false,cfgOK=false;
-  var tab="dashboard",F={view:"open"},gSel="",gProp="",wSel=null,me="";
+  var tab="dashboard",gSel="",gProp="",wSel=null,me="";
   try{me=localStorage.getItem(LS+"me")||""}catch(e){}
 
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -724,7 +742,9 @@ textarea{resize:vertical;min-height:64px}
   function age(ts){return ts?Math.max(0,Math.floor((Date.now()-ts)/DAY)):0}
   function inr(n){return"₹"+Math.round(n).toLocaleString("en-IN")}
   function isOpen(t){return OPEN.indexOf(t.status)>=0}
-  function toast(m,ms){var o=document.querySelector(".toast");if(o)o.remove();var d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);setTimeout(function(){d.remove()},ms||3000)}
+  /* ended: finished, Final PDF uploaded and no bill or payment pending. All other finished tasks stay in Tasks under Finished work. Inquiries have neither PDF nor bill. */
+  function isEnded(t){return!isOpen(t)&&(t.work==="Inquiry"||((t.status==="received"||t.status==="no_bill")&&finOK(t)))}
+  function toast(m,ms){var o=document.querySelector(".toast");if(o)o.remove();var d=document.createElement("div");d.className="toast";d.textContent=m;(document.querySelector("dialog[open]")||document.body).appendChild(d);setTimeout(function(){d.remove()},ms||3000)}
   function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 
   function norm(o,id){
@@ -782,8 +802,10 @@ textarea{resize:vertical;min-height:64px}
   }
   function del(t){
     if(own!==true){toast("Only the owner can delete tasks.");return}
-    tasks=tasks.filter(function(x){return x.id!==t.id});pSet("t_"+t.id,null);
-    if(db)chain(t.id,function(){return db.collection("tasks").doc(t.id).delete()}).then(function(ok){if(ok)TFS.map(function(x){return x[1]}).concat(TFOLD).forEach(function(k){if(t[k])tfDrop(t[k])})});else lsSet("t",tasks);
+    tasks=tasks.filter(function(x){return x.id!==t.id});
+    /* a deleted task is only marked and hidden; it stays in the database with its PDFs and private details (Settings > Deleted tasks). Examples really go. */
+    if(!db)lsSet("t",tasks);else if(t.example)chain(t.id,function(){return db.collection("tasks").doc(t.id).delete()});
+    else{var g=Object.assign({},t,{delAt:Date.now(),delBy:me||""});gone=gone.filter(function(x){return x.id!==t.id}).concat([g]);chain(t.id,function(){return db.collection("tasks").doc(t.id).set(body(g))})}
     if(!t.example)log((me||"Someone")+' deleted "'+t.task+'"'+(t.client?" · "+t.client:""));
     render();
   }
@@ -804,7 +826,7 @@ textarea{resize:vertical;min-height:64px}
       db=d;
       var timer=setTimeout(function(){stale=true;render()},10000);
       db.collection("tasks").onSnapshot(function(snap){
-        mode="db";tasks=snap.docs.map(function(x){return norm(x.data(),x.id)});
+        mode="db";tasks=[];gone=[];snap.docs.forEach(function(x){var o=x.data(),n=norm(o,x.id);if(o.delAt){n.delAt=o.delAt;n.delBy=o.delBy||"";gone.push(n)}else tasks.push(n)});
         if(!snap.metadata.fromCache){clearTimeout(timer);stale=false}
         render();
       },function(){clearTimeout(timer);stale=true;render()});
@@ -860,13 +882,13 @@ textarea{resize:vertical;min-height:64px}
     $("clientList").innerHTML=uniq("client").map(function(v){return'<option value="'+esc(v)+'">'}).join("");
     $("staffList").innerHTML=staff().map(function(v){return'<option value="'+esc(v)+'">'}).join("");
     if(mode==="loading"){$("dash").innerHTML='<div class="card empty">Opening the tracker… the firm\'s tasks will appear here.</div>';return}
-    if(tab==="dashboard")rDash(open);else if(tab==="tasks")rTasks(open);else if(tab==="fees")rFees();else if(tab==="clients")rClients();else if(tab==="activity")rAct();else if(tab==="wa")rWa();else if(tab==="imp")rImp();else rSetup();
+    if(tab==="dashboard")rDash(open);else if(tab==="tasks")rTasks(open);else if(tab==="fees")rFees();else if(tab==="clients")rClients();else if(tab==="activity")rAct();else if(tab==="wa")rWa();else if(tab==="imp")rImp();else if(tab==="ended")rEnded();else rSetup();
   }
   function ageCls(d,a,b){return d<=a?"g":d<=b?"a":"r"}
   function rDash(open){
-    var done=tasks.filter(function(t){return t.status==="done"}),billed=tasks.filter(function(t){return t.status==="billed"});
+    var done=tasks.filter(function(t){return t.status==="done"&&!isEnded(t)}),billed=tasks.filter(function(t){return t.status==="billed"&&!isEnded(t)}),ended=tasks.filter(isEnded);
     var hold=open.filter(function(t){return t.status==="on_hold"}).sort(function(a,b){return a.statusAt-b.statusAt});
-    var wk=tasks.filter(function(t){return!isOpen(t)&&t.doneAt&&Date.now()-t.doneAt<7*DAY}).length;
+    var wk=ended.filter(function(t){return Date.now()-endAt(t)<7*DAY}).length;
     var sum=function(l){return l.reduce(function(s,t){return s+t.fee},0)};
     var money=function(l,head,sub,cls,bar){
       var g=byClient(l),tot=sum(l);
@@ -881,12 +903,12 @@ textarea{resize:vertical;min-height:64px}
     var bk=[0,0,0,0];billed.forEach(function(t){var d=age(t.statusAt);bk[d<=30?0:d<=60?1:d<=90?2:3]++});
     var cl=["g","a","r","rr"],lb=["0–30d","31–60d","61–90d","90d+"];
     var bar=billed.length?'<div class="ageing">'+bk.map(function(v,i){return'<span class="'+cl[i]+'" style="flex:'+v+'"></span>'}).join("")+'</div><div class="agekey">'+bk.map(function(v,i){return'<span class="'+cl[i]+'"><b>'+v+"</b> "+lb[i]+"</span>"}).join("")+"</div>":"<span></span>";
-    var glance=[["open","All work",tasks.length,"open + finished"],["open","Active",open.length,"total open"],["in_progress","In progress",count("in_progress"),"currently working"],
-      ["on_hold","On hold",hold.length,hold.filter(function(t){return age(t.statusAt)>7}).length+" over 7d"],["done","Closed · wk",wk,"last 7 days"],
+    var glance=[["open","Active",open.length,"total open"],["in_progress","In progress",count("in_progress"),"currently working"],
+      ["on_hold","On hold",hold.length,hold.filter(function(t){return age(t.statusAt)>7}).length+" over 7d"],["done","Finished work",tasks.filter(function(t){return!isOpen(t)&&!isEnded(t)}).length,"not ended yet"],
       ["no_bill","Pending bill",done.length,done.length?"oldest "+Math.max.apply(null,done.map(function(t){return age(t.statusAt)}))+"d":"none waiting"],
       ["not_started","Receivables",billed.length,billed.filter(function(t){return age(t.statusAt)>60}).length+" over 60d"],
-      ["received","Finished work",tasks.length-open.length,"all completed"]];
-    var gk=["all:","open:","open:in_progress","open:on_hold","closed::7","closed:done","closed:billed","closed:"];
+      ["received","Ended · wk",wk,"last 7 days"],["received","Ended tasks",ended.length,"nothing pending"]];
+    var gk=["open:","open:in_progress","open:on_hold","closed:","closed:done","closed:billed","ended::7","ended:"];
     var mx=Math.max(1,open.length),mc=Math.max(1,done.length,billed.length,count("no_bill"),count("received"));
     var pl=function(st,m){var c=count(st);return'<div class="pl s-'+st+'"><span>'+S[st]+'</span><div class="track"><span style="width:'+(c/m*100)+'%"></span></div><b>'+c+"</b></div>"};
     var people={},fin={};staff().forEach(function(n){people[n]=[];fin[n]=0});
@@ -907,7 +929,7 @@ textarea{resize:vertical;min-height:64px}
         '<div class="grp eyebrow">Closed — '+(done.length+billed.length)+" not yet received</div>"+CLOSED.map(function(s){return pl(s,mc)}).join("")+"</div>"+
       '<div class="card"><h2>Stuck on hold <small>longest waiting</small></h2>'+(hold.length?'<div class="list">'+hold.slice(0,6).map(function(t){
         return'<button type="button" class="item" data-edit="'+esc(t.id)+'"><span class="age r">'+age(t.statusAt)+'d</span><span class="nm">'+esc(t.task)+(t.client?" · "+esc(t.client):"")+(t.hold?"<small>"+esc(t.hold)+"</small>":"")+"</span></button>"}).join("")+"</div>":'<div class="empty">Nothing is on hold.</div>')+"</div></div>"+
-      '<div class="card"><h2>Team workload <small>click a name to see all their work · click a block to open that task</small></h2><div style="margin-top:8px">'+(pk.length?pk.map(function(p){
+      '<div class="card"><h2>Team workload <small>click a name to see their open work · click a block to open that task</small></h2><div style="margin-top:8px">'+(pk.length?pk.map(function(p){
         return'<div class="who" aria-current="'+(wSel===p)+'"><button type="button" class="wn" data-who="'+esc(p)+'">'+esc(p)+" ›</button>"+sqb(people[p])+"<em>"+people[p].length+" open · "+(fin[p]||0)+' done</em><button type="button" class="btn small rw" data-assign="'+esc(p==="Unassigned"?"":p)+'">+ Assign task</button></div>'}).join(""):'<div class="empty">Add staff under Settings, then assign tasks to them here.</div>')+
         '</div><div class="key">'+OPEN.map(function(s){return'<span class="s-'+s+'">'+S[s]+"</span>"}).join("")+"</div></div>"+whoPanel()+expHtml()+
       '<div class="two"><div class="card"><h2>Top clients <small>by open tasks</small></h2>'+(ck.length?'<div class="list">'+ck.map(function(c){
@@ -920,7 +942,7 @@ textarea{resize:vertical;min-height:64px}
   function glancePanel(glance,gk){
     var i=gk.indexOf(gSel);if(i<0)return"";
     var l=glanceList(gSel),td=ymd(new Date());
-    return'<div class="card gpanel"><h2>'+esc(glance[i][1])+" <small>"+l.length+" task"+(l.length===1?"":"s")+'</small><span style="margin-left:auto;display:flex;gap:8px"><button type="button" class="btn small" data-glance-go="'+gSel+'">Open in Tasks →</button><button type="button" class="btn small" data-glance="'+gSel+'">Close ✕</button></span></h2>'+
+    return'<div class="card gpanel"><h2>'+esc(glance[i][1])+" <small>"+l.length+" task"+(l.length===1?"":"s")+'</small><span style="margin-left:auto;display:flex;gap:8px"><button type="button" class="btn small" data-glance-go="'+gSel+'">Open in '+(gSel.indexOf("ended")===0?"Ended Tasks":"Tasks")+' →</button><button type="button" class="btn small" data-glance="'+gSel+'">Close ✕</button></span></h2>'+
       (l.length?'<div class="tw"><table><thead><tr><th>#</th><th>Work / Task</th><th>Client</th><th>Property</th><th>Person</th><th>Status</th><th>Due</th><th class="num">Pending</th><th>Final PDF</th></tr>'+
         '<tr class="filt"><td></td><td></td><td></td><td><input type="search" id="gProp" data-keep="1" placeholder="Search property…" aria-label="Search property" value="'+esc(gProp)+'"></td><td></td><td></td><td></td><td></td><td></td></tr></thead><tbody id="gBody">'+l.map(function(t,n){
         var due=!isOpen(t)?'<span class="fin">✓ finished '+fmtT(t.doneAt||t.statusAt||Date.now())+"</span>":t.due?'<span class="due'+(t.due<td?" late":"")+'">'+fmtD(t.due)+(t.due<td?" · late":"")+"</span>":'<span class="added">added '+fmtT(t.createdAt||Date.now())+"</span>";
@@ -932,13 +954,13 @@ textarea{resize:vertical;min-height:64px}
     if(wSel==null)return"";
     var l=tasks.filter(function(t){return(t.person||"Unassigned")===wSel}).sort(function(a,b){if(isOpen(a)!==isOpen(b))return isOpen(a)?-1:1;
       if(!isOpen(a))return(b.doneAt||b.statusAt||0)-(a.doneAt||a.statusAt||0);if(!!a.due!==!!b.due)return a.due?-1:1;if(a.due!==b.due)return a.due<b.due?-1:1;return(b.createdAt||0)-(a.createdAt||0)});
-    var no=l.filter(isOpen).length,td=ymd(new Date());
-    return'<div class="card gpanel"><h2>'+esc(wSel)+" <small>"+no+" open · "+(l.length-no)+' finished</small><span style="margin-left:auto;display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn small primary rw" data-assign="'+esc(wSel==="Unassigned"?"":wSel)+'">+ Assign task</button>'+(wSel!=="Unassigned"?'<button type="button" class="btn small" data-who-go="'+esc(wSel)+'">Open in Tasks →</button>':"")+'<button type="button" class="btn small" data-who="'+esc(wSel)+'">Close ✕</button></span></h2>'+
+    var al=l.length,td=ymd(new Date());l=l.filter(isOpen);var no=l.length;
+    return'<div class="card gpanel"><h2>'+esc(wSel)+" <small>"+no+" open · "+(al-no)+' finished</small><span style="margin-left:auto;display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn small primary rw" data-assign="'+esc(wSel==="Unassigned"?"":wSel)+'">+ Assign task</button>'+(wSel!=="Unassigned"?'<button type="button" class="btn small" data-who-go="'+esc(wSel)+'">Open in Tasks →</button>':"")+'<button type="button" class="btn small" data-who="'+esc(wSel)+'">Close ✕</button></span></h2>'+
       (l.length?'<div class="tw"><table><thead><tr><th>#</th><th>Work / Task</th><th>Client</th><th>Property</th><th>Status</th><th>Due</th><th>Remarks</th><th class="num">Pending</th></tr></thead><tbody>'+l.map(function(t,n){
         var due=!isOpen(t)?'<span class="fin">✓ finished '+fmtT(t.doneAt||t.statusAt||Date.now())+"</span>":t.due?'<span class="due'+(t.due<td?" late":"")+'">'+fmtD(t.due)+(t.due<td?" · late":"")+"</span>":'<span class="added">added '+fmtT(t.createdAt||Date.now())+"</span>";
         return'<tr data-id="'+esc(t.id)+'"><td class="n">'+(n+1)+"</td><td>"+(workLbl(t)?'<span class="wkl">'+esc(workLbl(t))+"</span>":"")+'<button type="button" class="tk" data-act="edit">'+esc(t.task)+"</button>"+(t.example?'<span class="tag">Example</span>':"")+"</td><td>"+esc(t.client||"—")+'</td><td class="prop">'+esc(propOf(t)||"—")+
           '</td><td><select class="st tint s-'+t.status+'" data-act="status" aria-label="Status">'+opts(OPEN.concat(CLOSED),t.status,S)+"</select></td><td>"+due+'</td><td class="rem">'+esc(t.remarks||(t.hold?"⏸ "+t.hold:"—"))+'</td><td class="num'+(dueOf(t)?" pendcell":"")+'">'+(dueOf(t)?inr(dueOf(t)):"—")+"</td></tr>"}).join("")+"</tbody></table></div>"
-      :'<div class="empty" style="border-top:1px solid var(--line)">No work assigned yet. Use “+ Assign task”.</div>')+"</div>";
+      :'<div class="empty" style="border-top:1px solid var(--line)">No open work. Use “+ Assign task”.</div>')+"</div>";
   }
   function actHtml(n){
     if(!acts.length)return'<div class="empty">Changes to tasks will be listed here.</div>';
@@ -947,9 +969,9 @@ textarea{resize:vertical;min-height:64px}
   function rTasks(open){
     var per={};open.forEach(function(t){if(t.person)per[t.person]=(per[t.person]||0)+1});
     var pk=Object.keys(per).sort(function(a,b){return(b===me)-(a===me)||per[b]-per[a]}).slice(0,7);
-    var st=staff(),sts=F.view==="open"?OPEN:F.view==="closed"?CLOSED:OPEN.concat(CLOSED),cur=$("fStatus").value;
+    var st=staff(),cur=$("fStatus").value;
     fill($("fType"),"All names",uniq("task"));fill($("fPerson"),"All",st);fill($("nPerson"),"Unassigned",staffOnly());
-    $("fStatus").innerHTML='<option value="">All</option>'+opts(sts,cur,S);$("fStatus").value=sts.indexOf(cur)>=0?cur:"";
+    stOpts(cur);
     if(!$("nStatus").options.length)$("nStatus").innerHTML=opts(OPEN,"not_started",S);
     var pe=$("fPerson").value,stv=$("fStatus").value;
     $("tChips").innerHTML='<span class="eyebrow">Tasks</span><button type="button" class="pchip" data-person="" aria-pressed="'+(!pe)+'">All tasks <i>'+open.length+"</i></button>"+
@@ -958,15 +980,14 @@ textarea{resize:vertical;min-height:64px}
     var top=Object.keys(pt).sort(function(a,b){return pt[b]-pt[a]}).slice(0,3).map(function(k){return k+" "+pt[k]}).join(" · ");
     var held=open.filter(function(t){return t.status==="on_hold"&&age(t.statusAt)>7}).length;
     $("tStats").innerHTML=[["","open","Open work",open.length,top||"no open tasks"],["on_hold","on_hold","On hold",count("on_hold"),held+" over 7 days"],
-      ["not_started","not_started","Not started",count("not_started"),""],["in_progress","in_progress","In progress",count("in_progress"),""],["review","review","Ready for review",count("review"),""],["fin","done","Finished work",tasks.length-open.length,"see completed work"]].map(function(x){
-      if(x[0]==="fin")return'<button type="button" class="stat tint s-done" data-view="closed" aria-pressed="'+(F.view==="closed"&&!stv)+'"><span>'+x[2]+"</span><b>"+x[3]+"</b><small>"+x[4]+"</small></button>";
-      return'<button type="button" class="stat tint s-'+x[1]+'" data-stat="'+x[0]+'" aria-pressed="'+(F.view==="open"&&stv===x[0])+'"><span>'+x[2]+"</span><b>"+x[3]+"</b>"+(x[4]?"<small>"+esc(x[4])+"</small>":"")+"</button>"}).join("");
-    Array.prototype.forEach.call($("viewSeg").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.view===F.view))});
+      ["not_started","not_started","Not started",count("not_started"),""],["in_progress","in_progress","In progress",count("in_progress"),""],["review","review","Ready for review",count("review"),""],["fin","done","Finished work",tasks.filter(function(t){return!isOpen(t)&&!isEnded(t)}).length,"not ended yet"],["done","no_bill","Pending bill",tasks.filter(function(t){return t.status==="done"&&!isEnded(t)}).length,"done · bill not sent"],["billed","billed","Receivables",tasks.filter(function(t){return t.status==="billed"&&!isEnded(t)}).length,"billed · payment awaited"],["ended","received","Ended tasks",tasks.filter(isEnded).length,"PDF uploaded · nothing pending ›"]].map(function(x){
+      if(x[0]==="ended")return'<button type="button" class="stat tint s-received" data-go="ended"><span>'+x[2]+"</span><b>"+x[3]+"</b><small>"+x[4]+"</small></button>";
+      return'<button type="button" class="stat tint s-'+x[1]+'" data-stat="'+x[0]+'" aria-pressed="'+(stv===x[0])+'"><span>'+x[2]+"</span><b>"+x[3]+"</b>"+(x[4]?"<small>"+esc(x[4])+"</small>":"")+"</button>"}).join("");
     var q=$("q").value.trim().toLowerCase(),ty=$("fType").value,fc=$("fClient").value.trim().toLowerCase(),fp=$("fProp").value.trim().toLowerCase(),fr=$("fRem").value.trim().toLowerCase(),fd=$("fDue").value,ord=$("fOrder").value;
     var td=ymd(new Date()),wk=ymd(new Date(Date.now()+7*DAY));
     var list=tasks.filter(function(t){
-      if(F.view==="open"&&!isOpen(t))return false;if(F.view==="closed"&&isOpen(t))return false;if(F.recent&&!(t.doneAt&&Date.now()-t.doneAt<F.recent*DAY))return false;
-      if(stv&&t.status!==stv)return false;
+      if(isEnded(t)||(stv==="fin"?isOpen(t):!stv&&!isOpen(t)))return false;
+      if(stv&&stv!=="fin"&&t.status!==stv)return false;
       if(ty&&t.task!==ty)return false; if(pe&&t.person!==pe)return false;
       if(fc&&t.client.toLowerCase().indexOf(fc)<0)return false;
       if(fp&&propOf(t).toLowerCase().indexOf(fp)<0)return false;
@@ -977,14 +998,12 @@ textarea{resize:vertical;min-height:64px}
       if(q&&(t.work+" "+t.cat+" "+t.task+" "+t.client+" "+propOf(t)+" "+t.remarks+" "+t.hold+" "+t.person+" "+(t.verifier||"")+" "+(t.inq?[t.inq.mob,t.inq.why,t.inq.from,t.inq.src,t.inq.ref,t.inq.st].join(" "):"")+(t.stamp?" "+(t.stamp.no||"")+" "+(t.stamp.reg||""):"")).toLowerCase().indexOf(q)<0)return false;
       return true;
     }).sort(function(a,b){
-      if(ord==="std"&&F.view!=="open"&&isOpen(a)!==isOpen(b))return isOpen(a)?-1:1;
-      if(ord==="std"&&!isOpen(a)&&!isOpen(b))return(b.doneAt||b.statusAt||0)-(a.doneAt||a.statusAt||0);
       if(ord==="due"){if(!!a.due!==!!b.due)return a.due?-1:1;if(a.due!==b.due)return a.due<b.due?-1:1}
       if(ord==="client"&&a.client!==b.client)return a.client.localeCompare(b.client);
       if(ord==="person"&&a.person!==b.person)return a.person.localeCompare(b.person);
       return(b.createdAt||0)-(a.createdAt||0);
     });
-    $("lines").innerHTML="<b>"+list.length+"</b> "+({open:"open",closed:"finished",all:""}[F.view]?{open:"open",closed:"finished",all:""}[F.view]+" ":"")+"line"+(list.length===1?"":"s")+(F.recent?" · last "+F.recent+" days":"");
+    $("lines").innerHTML="<b>"+list.length+"</b> "+(stv==="done"?"pending bill":stv==="billed"?"receivable":stv==="fin"||CLOSED.indexOf(stv)>=0?"finished":"open")+" line"+(list.length===1?"":"s");
     if(!list.length){$("tBody").innerHTML='<tr><td colspan="9" class="empty">'+(tasks.length?"No tasks match this view. Use Clear to reset the filters.":"No tasks yet. Press + beside Task to fill in the first one.")+"</td></tr>";return}
     $("tBody").innerHTML=list.map(function(t,i){
       var due=!isOpen(t)?'<span class="fin">✓ finished '+fmtT(t.doneAt||t.statusAt||Date.now())+"</span>":t.due?'<span class="due'+(isOpen(t)&&t.due<td?" late":"")+'">'+fmtD(t.due)+(isOpen(t)&&t.due<td?" · late":"")+"</span>":'<span class="added">added '+fmtT(t.createdAt||Date.now())+"</span>";
@@ -999,16 +1018,18 @@ textarea{resize:vertical;min-height:64px}
   function glanceList(key){
     var g=key.split(":"),v=g[0],st=g[1],rc=+g[2]||0;
     return tasks.filter(function(t){
-      if(v==="open"&&!isOpen(t))return false;if(v==="closed"&&isOpen(t))return false;
+      if(v==="open"&&!isOpen(t))return false;if(v==="ended"?!isEnded(t):v==="closed"&&(isOpen(t)||isEnded(t)))return false;
       if(st&&t.status!==st)return false;
-      if(rc&&!(t.doneAt&&Date.now()-t.doneAt<rc*DAY))return false;return true;
+      if(rc&&Date.now()-endAt(t)>=rc*DAY)return false;return true;
     }).sort(function(a,b){if(isOpen(a)!==isOpen(b))return isOpen(a)?-1:1;
       if(!isOpen(a))return(b.doneAt||b.statusAt||0)-(a.doneAt||a.statusAt||0);
       if(!!a.due!==!!b.due)return a.due?-1:1;if(a.due!==b.due)return a.due<b.due?-1:1;return(b.createdAt||0)-(a.createdAt||0)});
   }
-  function setSt(v){setView("open",v)}
-  function setView(view,v){F.view=view;F.recent=0;var sts=view==="open"?OPEN:view==="closed"?CLOSED:OPEN.concat(CLOSED);$("fStatus").innerHTML='<option value="">All</option>'+opts(sts,v||"",S);$("fStatus").value=v||"";render()}
-  function resetF(){F.view="open";F.recent=0;["q","fClient","fProp","fRem","fType","fPerson","fStatus","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";render()}
+  function stOpts(v){$("fStatus").innerHTML='<option value="">All open</option>'+opts(OPEN,"",S)+'<option value="fin">All finished</option>'+opts(CLOSED,"",S);$("fStatus").value=v||""}
+  function setSt(v){stOpts(v);render()}
+  /* finished tasks are listed only under Ended Tasks */
+  function goEnded(st,days){$("eSpan").value=days||"all";["ePerson","eWork","eFrom","eTo","eQ"].forEach(function(i){$(i).value=""});$("eStatus").innerHTML='<option value="">All statuses</option>'+opts(ENDST,st||"",S);$("eStatus").value=st||"";go("ended")}
+  function resetF(){["q","fClient","fProp","fRem","fType","fPerson","fStatus","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";render()}
   function saveNew(){
     var task=$("nTask").value.trim();if(!task){$("nTask").focus();return}
     var t={id:uid("t"),work:$("nWork").value,cat:$("nCat").value,doc:$("nDoc").value,task:task,client:$("nClient").value.trim(),prop:$("nProp").value.trim(),person:$("nPerson").value,status:$("nStatus").value||"not_started",due:$("nDue").value,
@@ -1018,7 +1039,7 @@ textarea{resize:vertical;min-height:64px}
   }
   function rFees(){
     var sec=function(st,head,sub,btns){
-      var l=tasks.filter(function(t){return t.status===st}).sort(function(a,b){return a.statusAt-b.statusAt}),tot=l.reduce(function(s,t){return s+t.fee},0);
+      var l=tasks.filter(function(t){return t.status===st&&!isEnded(t)}).sort(function(a,b){return a.statusAt-b.statusAt}),tot=l.reduce(function(s,t){return s+t.fee},0);
       return'<div class="card" style="padding:0"><h2 style="padding:14px 16px">'+head+" <small>"+sub+'</small><span class="big">'+l.length+(tot?" · "+inr(tot):"")+"</span></h2>"+
         (l.length?'<div style="overflow-x:auto;border-top:1px solid var(--line)"><table><thead><tr><th>Task</th><th>Client</th><th>Person</th><th>Waiting</th><th class="num">Total fees (₹)</th><th class="num">Pending</th><th></th></tr></thead><tbody>'+l.map(function(t){
           var d=age(t.statusAt);
@@ -1055,6 +1076,24 @@ textarea{resize:vertical;min-height:64px}
       sec("billed","Yet to receive","billed · payment awaited",[["received","Mark received"]])+
       collCard;
   }
+  /* Ended tasks, by the day they ended: no money pending and Final PDF uploaded, whichever came last; the last 2 weeks unless another period is chosen */
+  function endAt(t){var f=t[finKey(t)];return Math.max(t.statusAt||t.doneAt||t.createdAt||0,t.work!=="Inquiry"&&f&&f.at||0)}
+  function rEnded(){
+    var span=$("eSpan").value,from=0,to=Infinity,q=$("eQ").value.trim().toLowerCase(),all=tasks.filter(isEnded);
+    $("eDates").hidden=span!=="own";
+    if(span==="own"){if($("eFrom").value)from=new Date($("eFrom").value+"T00:00:00").getTime();if($("eTo").value)to=new Date($("eTo").value+"T23:59:59.999").getTime()}
+    else if(span!=="all"){var d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-(+span));from=d0.getTime()}
+    var pick=function(id,first,l){var v=$(id).value;fill($(id),first,l,v)},set=function(k){var o={};all.forEach(function(t){if(t[k])o[t[k]]=1});return Object.keys(o).sort()};
+    pick("ePerson","All staff",set("person"));pick("eWork","All work",set("work"));
+    var sv=$("eStatus").value;$("eStatus").innerHTML='<option value="">All statuses</option>'+opts(ENDST,sv,S);
+    var pe=$("ePerson").value,wk=$("eWork").value;sv=$("eStatus").value;
+    var l=all.filter(function(t){var a=endAt(t);return a>=from&&a<=to&&(!pe||t.person===pe)&&(!wk||t.work===wk)&&(!sv||t.status===sv)&&(!q||(t.work+" "+t.cat+" "+t.task+" "+t.client+" "+propOf(t)+" "+t.remarks+" "+t.person).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return endAt(b)-endAt(a)});
+    $("eLines").innerHTML="<b>"+l.length+"</b> of "+all.length+" ended task"+(all.length===1?"":"s");
+    $("endBody").innerHTML=l.length?'<table><thead><tr><th>Ended on</th><th>Task</th><th>Client</th><th>Property</th><th>Person</th><th>Status</th><th class="num">Fees</th><th>Final PDF</th></tr></thead><tbody>'+l.map(function(t){
+      return'<tr data-id="'+esc(t.id)+'"><td>'+fmtLong(ymd(new Date(endAt(t))))+"</td><td>"+(t.work?'<small class="wk">'+esc(t.work)+"</small>":"")+'<button type="button" class="tk" data-act="edit">'+esc(t.task)+"</button></td><td>"+esc(t.client||"—")+'</td><td class="prop">'+esc(propOf(t)||"—")+"</td><td>"+esc(t.person||"Unassigned")+'</td><td><select class="st tint s-'+t.status+'" data-act="status" aria-label="Status">'+opts(OPEN.concat(CLOSED),t.status,S)+'</select></td><td class="num">'+(t.fee?inr(t.fee):"—")+'</td><td class="fincell">'+finBtn(t)+'<button type="button" class="del rw oonly" data-act="del" aria-label="Delete task">Delete</button></td></tr>'}).join("")+"</tbody></table>"
+      :'<div class="empty">'+(all.length?"No tasks ended in this period. Choose a longer period or press Clear.":"No ended tasks yet. A task comes here once its Final PDF is uploaded and it is marked Received or Not to Bill.")+"</div>"}
+  ["eSpan","ePerson","eWork","eStatus","eFrom","eTo"].forEach(function(i){$(i).addEventListener("change",rEnded)});$("eQ").addEventListener("input",rEnded);
+  $("eClear").onclick=function(){$("eSpan").value="14";["ePerson","eWork","eStatus","eFrom","eTo","eQ"].forEach(function(i){$(i).value=""});rEnded()};
   function rClients(){
     var q=$("cq").value.trim().toLowerCase(),m={};
     tasks.forEach(function(t){if(!t.client)return;var c=m[t.client]||(m[t.client]={name:t.client,open:0,bill:0,recv:0,due:0,all:0,mob:"",mobAt:-1});c.all++;
@@ -1068,6 +1107,7 @@ textarea{resize:vertical;min-height:64px}
   }
   function rAct(){$("activityBody").innerHTML=actHtml(150)}
   function rSetup(){
+    rKept();
     var chip=function(v,k){return'<span class="chip">'+esc(v)+'<button type="button" class="rw" data-rm="'+k+'" data-v="'+esc(v)+'" aria-label="Remove '+esc(v)+'">×</button></span>'};
     $("staffChips").innerHTML=cfg.staff.length?cfg.staff.map(function(v){var i=sInfo(v),bits=[i.role,i.mob,i.bank&&i.acno?"Salary a/c "+i.bank+" ··"+String(i.acno).slice(-4):""].filter(Boolean);
       return'<div class="srow"><span><b style="font-weight:600">'+esc(v)+"</b><small>"+(bits.length?esc(bits.join(" · ")):"No details yet")+"</small></span>"+(waNum(i.mob)?'<a class="walink" target="_blank" rel="noopener" href="https://wa.me/'+waNum(i.mob)+'">WhatsApp</a>':"<span></span>")+
@@ -1080,7 +1120,11 @@ textarea{resize:vertical;min-height:64px}
 
   /* ---------- actions ---------- */
   function find(id){return tasks.find(function(t){return t.id===id})}
+  /* A task is finished only when its Final PDF is there (inquiries have none). Any task can be deleted by the owner. */
+  function finOK(t){return t.work==="Inquiry"||!!t[finKey(t)]}
+  function finNeed(t,s){return CLOSED.indexOf(s)>=0&&isOpen(t)&&!finOK(t)}
   function move(t,s){
+    if(finNeed(t,s)){render();finAsk(t,s);return}
     var n=Object.assign({},t);n.status=s;n.statusAt=Date.now();
     if(isOpen(n))n.doneAt=0;else if(!n.doneAt)n.doneAt=Date.now();
     put(n,'moved "'+t.task+'"'+(t.client?" · "+t.client:"")+" to "+S[s]);
@@ -1125,28 +1169,36 @@ textarea{resize:vertical;min-height:64px}
   $("newBtn").onclick=function(){openDlg(null)};
   $("cancelBtn").onclick=function(){$("dlg").close()};
   /* a tap outside the form goes back, same as Cancel; the press must also start outside, so selecting text past the edge does not close it */
-  ["dlg","pvdlg"].forEach(function(id){var d=$(id),out=false;
+  ["dlg","pvdlg","fdlg","edlg"].forEach(function(id){var d=$(id),out=false;
     function outside(e){var r=d.getBoundingClientRect();return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)}
     d.addEventListener("pointerdown",function(e){out=outside(e)});
     d.addEventListener("click",function(e){if(out&&outside(e))d.close();out=false})});
   /* Sync to PC: leaves a request in the database; the helper program on the office PC sees it, saves the files and leaves its answer */
-  $("syncBtn").onclick=function(){
+  $("syncBtn").onclick=function(){doSync(false)};
+  $("fYes").onclick=function(){$("fdlg").close();doSync(true)};
+  function doSync(free){
     if(mode!=="db"){toast("Sync works only when the database is connected.");return}
-    var b=this,id=uid("s"),t0=Date.now(),seen=false,sync=db.collection("sync");
+    var b=$("syncBtn"),id=uid("s"),t0=Date.now(),seen=false,sync=db.collection("sync");
     function end(m){b.disabled=false;toast(m,7000)}
     function look(){sync.doc("status").get().then(function(x){var r=x.exists?x.data():{};
-      if(r.id===id){seen=true;if(r.state==="done"){var n=[];if(r.folders)n.push(r.folders+" new client folder"+(r.folders===1?"":"s"));if(r.pdfs)n.push(r.pdfs+" new PDF"+(r.pdfs===1?"":"s"));
+      if(r.id===id){seen=true;if(r.state==="done"){if(free){end(r.freed?r.freed+" PDF"+(r.freed===1?"":"s")+" deleted online. They are on the office PC."+(r.kept?" "+r.kept+" stayed online because the PC copy could not be confirmed.":""):"No online copies were deleted, because the PC copies could not be confirmed.");return}
+        if(r.online&&!document.querySelector("dialog[open]")){$("fTxt").textContent=(r.online===1?"1 PDF":r.online+" PDFs")+" ("+tfSize(r.onlineSize||0)+") "+(r.online===1?"is":"are")+" already saved on the office PC. Do you want to delete the online cop"+(r.online===1?"y":"ies")+" from the database?";$("fdlg").showModal()}
+        var n=[];if(r.folders)n.push(r.folders+" new client folder"+(r.folders===1?"":"s"));if(r.pdfs)n.push(r.pdfs+" new PDF"+(r.pdfs===1?"":"s"));
         end("Sync finished: "+(n.length?n.join(" and ")+" saved on the office PC.":"nothing new to save.")+(r.failed?" "+r.failed+" PDF"+(r.failed===1?"":"s")+" could not be saved.":""));return}
         if(r.state==="error"){end("The office PC could not finish the sync. It will try again by itself.");return}}
       if(!seen&&Date.now()-t0>25000){end("The office PC did not answer. It may be off. It will sync when it is on again.");return}
       if(Date.now()-t0>180000){end("The sync is still running on the office PC.");return}
       setTimeout(look,2000)})}
-    b.disabled=true;toast("Asking the office PC to sync…",25000);
-    sync.doc("request").set({id:id,at:Date.now(),by:me||""}).then(function(){setTimeout(look,1500)},function(e){b.disabled=false;writeErr(e)})};
+    b.disabled=true;toast(free?"Asking the office PC to check its copies…":"Asking the office PC to sync…",25000);
+    sync.doc("request").set({id:id,at:Date.now(),by:me||"",free:!!free}).then(function(){setTimeout(look,1500)},function(e){b.disabled=false;writeErr(e)})}
   /* Title form PDF (Title Search Report): the file is kept in the database in pieces, apart from the task itself */
   var TFS=[["ts","tsearch","tfRow"],["tr","treport","tfRow"],["sm","smaster","sdRow"],["sf","sfinal","sdRow"],["sl","sellerpdf","idRow"],["bu","buyerpdf","idRow"],["pd","proppdf","pdRow"],["od","otherpdf","pdRow"],["fd","finalpdf","fdRow"]],tfCur={},tfBlob={},tfNew=[],tfBusy=false,dlgNo=0,TFBIG=15*1024*1024,TFHUGE=100*1024*1024,TFMAX=2048*1024*1024,TFPART=1800000,filesP=null;
-  /* no longer in the form; PDFs attached earlier stay saved with their task and go only when the task is deleted */
-  var TFOLD=["tform","panpdf","aadhpdf"];
+  /* every kind of PDF a task can have; the last three are no longer in the form but stay saved */
+  var PDFN={tsearch:"Search",treport:"Title Report",smaster:"Masterfile / Unit Doc",sfinal:"Final Sale Deed",finalpdf:"Final document",sellerpdf:"Seller documents",buyerpdf:"Buyer documents",proppdf:"Property document",otherpdf:"Other documents",tform:"Title form",panpdf:"PAN card",aadhpdf:"Aadhaar card"},gone=[];
+  function rKept(){$("keptList").innerHTML=gone.length?gone.slice().sort(function(a,b){return b.delAt-a.delAt}).map(function(r){return'<div class="keptrow"><b>'+esc(r.client||"No client name")+"</b> · "+esc(r.task)+' <small>deleted '+fmtLong(ymd(new Date(r.delAt)))+(r.delBy?" by "+esc(r.delBy):"")+'</small> <button type="button" class="btn small rw oonly" data-back="'+esc(r.id)+'">Restore</button>'+Object.keys(PDFN).filter(function(k){return r[k]&&r[k].id}).map(function(k){return'<button type="button" class="fname" data-kept="'+esc(r.id)+'" data-kk="'+k+'">📄 '+PDFN[k]+": "+esc(r[k].name)+" · "+tfSize(r[k].size)+"</button>"}).join("")+"</div>"}).join(""):'<span class="added">None. A deleted task leaves the lists but stays in the database and is shown here.</span>'}
+  $("keptList").addEventListener("click",function(e){var b=e.target.closest("[data-kept],[data-back]");if(!b)return;var id=b.dataset.kept||b.dataset.back,r=gone.find(function(x){return x.id===id});if(!r)return;
+    if(b.dataset.kept){if(r[b.dataset.kk])tfOpen(r[b.dataset.kk]);return}
+    if(own!==true)return;var n=Object.assign({},r);delete n.delAt;delete n.delBy;gone=gone.filter(function(x){return x.id!==id});put(n,'restored "'+n.task+'"'+(n.client?" · "+n.client:""));toast("Task restored")});
   var ODOCS=["Index-II","7/12 & 8-A","Property card","Tax bill","Light bill","Share certificate","Society NOC","BU permission","Approved plan","Allotment / possession letter","Power of attorney","Bank / loan papers","Other"];
   $("odList").innerHTML=ODOCS.map(function(d){return'<label><input type="checkbox" value="'+esc(d)+'">'+esc(d)+"</label>"}).join("");
   function odBoxes(){return Array.prototype.slice.call($("odList").querySelectorAll("input"))}
@@ -1159,20 +1211,25 @@ textarea{resize:vertical;min-height:64px}
   function tfVis(){var sd=/sale\s*deed/i,want={idRow:$("dWork").value!=="Inquiry",pdRow:$("dWork").value!=="Inquiry",tfRow:$("dWork").value==="Title Search Report",sdRow:$("dWork").value!=="Inquiry"&&(sd.test($("dTask").value)||sd.test($("dDoc").value))},on=false;want.fdRow=$("dWork").value!=="Inquiry"&&!want.tfRow&&!want.sdRow;
     Object.keys(want).forEach(function(r){var v=want[r]||TFS.some(function(x){return x[2]===r&&tfCur[x[0]]});$(r).hidden=!v;on=on||v});
     TFS.forEach(function(x){var p=x[0],c=tfCur[p];$(p+"Del").hidden=!c||tfBusy;$(p+"View").hidden=!c||tfBusy||!!c.huge;$(p+"Pick").disabled=tfBusy;$(p+"Info").disabled=!c||tfBusy||!!c.huge;
-      $(p+"Pick").textContent=c?"Replace PDF":"Attach PDF";if(!tfBusy)$(p+"Info").textContent=c?"📄 "+c.name+" · "+tfSize(c.size)+(c.big?" · on office PC":"")+(c.huge?" · too large to preview":""):"No PDF attached"});return on}
+      $(p+"Pick").textContent=c?"Replace PDF":"Attach PDF";if(!tfBusy)$(p+"Info").textContent=c?"📄 "+c.name+" · "+tfSize(c.size)+(c.big?" · on office PC":"")+(c.huge?" · too large to preview":""):"No PDF attached"});endVis();return on}
+  /* End task: offered at the final PDF as soon as it is attached, while the task is still open */
+  function finBox(){return{work:$("dWork").value,task:$("dTask").value,doc:$("dDoc").value,finalpdf:tfCur.fd,sfinal:tfCur.sf,treport:tfCur.tr}}
+  function endVis(){var f=finBox(),k=finKey(f),open=OPEN.indexOf($("dStatus").value)>=0&&f.work!=="Inquiry";["fd","sf","tr"].forEach(function(p){var x=TFS.find(function(y){return y[0]===p});$(p+"End").hidden=!(open&&!tfBusy&&x[1]===k&&tfCur[p])})}
+  $("dStatus").addEventListener("change",endVis);
+  ["fd","sf","tr"].forEach(function(p){$(p+"End").onclick=function(){var was=$("dStatus").value;$("dStatus").value="done";$("form").requestSubmit();if($("dlg").open){$("dStatus").value=was;endVis()}}});
   function tfDrop(f){if(f.huge){if(db)db.collection("sync").doc("drop_"+f.id).set({at:Date.now()}).catch(function(){});return}tfStore().then(function(st){if(st)for(var i=0;i<f.parts;i++)st.del(f.id+"_"+i).catch(function(){})})}
   function tfParts(f,n){return tfStore().then(function(st){if(!st)throw new Error("no store");var out=[],i=0;
     function next(){if(i>=n)return;var k=i++;return st.get(f.id+"_"+k).then(function(x){if(!x||!x.b64)throw new Error("missing");var bin=atob(x.b64),u=new Uint8Array(bin.length);for(var q=0;q<bin.length;q++)u[q]=bin.charCodeAt(q);out[k]=u;return next()})}
     return Promise.all([next(),next(),next()]).then(function(){return new Blob(out,{type:"application/pdf"})})})}
   /* Files above 15 MB are kept on the office PC only. The PC's sync program saves them, removes them online, and lends them back for a short time when asked. */
   function pcAsk(){if(db)db.collection("sync").doc("request").set({id:uid("s"),at:Date.now(),by:me||""}).catch(function(){})}
-  function pcGet(f,say){var d=db.collection("sync").doc("want_"+f.id),t0=Date.now();say("This large file is on the office PC. Getting it from there…");
+  function pcGet(f,say){var d=db.collection("sync").doc("want_"+f.id),t0=Date.now();say("This file is on the office PC. Getting it from there…");
     return d.set({id:f.id,at:t0}).then(function(){return new Promise(function(ok,no){(function look(){d.get().then(function(x){var r=x.exists?x.data():{};
       if(r.state==="ready"&&r.parts){tfParts(f,r.parts).then(ok,no);return}
       if(r.state==="missing"){no({say:"This file is no longer in its folder on the office PC. It may have been moved or renamed there."});return}
-      if(Date.now()-t0>(r.state==="working"?240000:40000)){no({say:"The office PC did not answer. It may be off. This large file can be opened when it is on."});return}
+      if(Date.now()-t0>(r.state==="working"?240000:40000)){no({say:"The office PC did not answer. It may be off. This file can be opened when it is on."});return}
       setTimeout(look,1500)},no)})()})})}
-  function tfRead(f,say){if(tfBlob[f.id])return Promise.resolve(tfBlob[f.id]);return tfParts(f,f.parts).catch(function(e){if(f.big&&db&&e&&e.message==="missing")return pcGet(f,say||function(){});throw e})}
+  function tfRead(f,say){if(tfBlob[f.id])return Promise.resolve(tfBlob[f.id]);return tfParts(f,f.parts).catch(function(e){if(db&&e&&e.message==="missing")return pcGet(f,say||function(){});throw e})}
   /* Preview: the PDF is drawn page by page on this screen (app/pdfjs), as phones cannot show a PDF inside a page. Only pages near the screen are kept drawn. */
   var pvNo=0,pvBlob=null,pvFile=null,pvDoc=null,pvEye=null,pvLib=null;
   function pvLoad(){return pvLib||(pvLib=import("/app/pdfjs/pdf.min.mjs").then(function(l){l.GlobalWorkerOptions.workerSrc="/app/pdfjs/pdf.worker.min.mjs";return l},function(e){pvLib=null;throw e}))}
@@ -1214,23 +1271,36 @@ textarea{resize:vertical;min-height:64px}
     return tfStore().then(function(st){if(!st)throw new Error("no store");var i=0;function next(){if(i>=n)return;var k=i++;prog(Math.round(k/n*100));return tfPiece(file.slice(k*TFPART,(k+1)*TFPART)).then(function(b){return st.put(f.id+"_"+k,{b64:b})}).then(next)}return next()})
       .then(function(){tfBlob[f.id]=file;return f},function(e){tfDrop(f);throw e&&e.message==="read"?"Couldn't read the file.":"Couldn't upload the PDF. Check the internet and try again."})}
   /* Final document of a finished task, uploaded and opened from the task lists. Sale deeds and title reports keep using their own box in the form. */
-  var finUp={},finFor=null;
+  var finUp={},finFor=null,finThen="";
   window.trackerBusy=function(){return tfBusy||Object.keys(finUp).length>0};
   function finKey(t){if(t.finalpdf)return"finalpdf";if(t.sfinal)return"sfinal";if(t.treport)return"treport";
     return t.work==="Title Search Report"?"treport":/sale\s*deed/i.test(t.task+" "+t.doc)?"sfinal":"finalpdf"}
+  var endBtn='<button type="button" class="pdfb has rw" data-act="endtask">✓ End task</button> ';
   function finBtn(t){var f=t[finKey(t)];if(finUp[t.id]!=null)return'<span class="added">Uploading '+finUp[t.id]+"%</span>";
-    if(f)return'<button type="button" class="pdfb has" data-act="finview" title="'+esc("Open "+f.name)+'" aria-label="Open final PDF">📄 Final PDF</button>';
-    return isOpen(t)||t.work==="Inquiry"?"":'<button type="button" class="pdfb rw" data-act="finadd" title="Upload the final document (PDF)" aria-label="Upload final PDF">⬆ Upload PDF</button>'}
-  /* a finished task leaves the Open list, so the upload is offered right away */
-  function finAsk(t){toast("Task finished. ",12000);var o=document.querySelector(".toast"),b=document.createElement("button");b.type="button";b.className="toastb";b.textContent="⬆ Upload final PDF";b.onclick=function(){o.remove();finPick(t)};o.appendChild(b)}
-  function finPick(t){finFor=t.id;$("finFile").value="";$("finFile").click()}
-  $("finFile").addEventListener("change",function(){var file=this.files&&this.files[0],id=finFor;this.value="";if(!file||!id||finUp[id]!=null)return;
+    if(f)return'<button type="button" class="pdfb has" data-act="finview" title="'+esc("Open "+f.name)+'" aria-label="Open final PDF">📄 Final PDF</button>'+(isEnded(t)||t.work==="Inquiry"?"":" "+endBtn);
+    return isOpen(t)||t.work==="Inquiry"?"":'<span class="added">No Final PDF</span> '+endBtn}
+  /* finishing a task without its Final PDF: the upload is offered, and the task is finished once the PDF is there */
+  /* End task: an open task becomes Done. A finished one is ended, after its Final PDF is there and it is clear that no money is pending. */
+  var endId=null;
+  function endTask(t){
+    if(isOpen(t)&&finOK(t)){move(t,"done");toast("Task finished. It is under Finished work until it is marked Received or Not to Bill.",5000);return}
+    if(isEnded(t)){toast("Task ended. It is now in Ended Tasks.",5000);return}
+    var pdf=finOK(t),due=dueOf(t),nm='"'+t.task+'"'+(t.client?" of "+t.client:"");endId=t.id;
+    $("eTitle").textContent=pdf?"End this task?":"No Final PDF";
+    $("eTxt").textContent=pdf?nm+" has its Final PDF. "+(due?inr(due)+" is still pending. ":t.fee?"No payment is pending. ":"No fee is entered. ")+"How should it be closed?":nm+" does not have a Final PDF. Upload it to end this task.";
+    $("eUp").hidden=pdf;$("eRecv").hidden=$("eNoBill").hidden=!pdf;$("edlg").showModal()}
+  function endAs(s){return function(){var t=find(endId);$("edlg").close();if(!t)return;move(t,s);endTask(find(endId))}}
+  $("eRecv").onclick=endAs("received");$("eNoBill").onclick=endAs("no_bill");
+  $("eUp").onclick=function(){var t=find(endId);$("edlg").close();if(t)finPick(t,"end")};
+  function finAsk(t,s){toast("Upload the Final PDF to mark this task "+S[s]+". ",12000);var o=document.querySelector(".toast"),b=document.createElement("button");b.type="button";b.className="toastb";b.textContent="⬆ Upload final PDF";b.onclick=function(){o.remove();finPick(t,s)};o.appendChild(b)}
+  function finPick(t,s){finFor=t.id;finThen=s||"";$("finFile").value="";$("finFile").click()}
+  $("finFile").addEventListener("change",function(){var file=this.files&&this.files[0],id=finFor,then=finThen;this.value="";if(!file||!id||finUp[id]!=null)return;
     var bad=tfBad(file);if(bad){toast(bad);return}
     finUp[id]=0;render();
     tfSend(file,function(p){finUp[id]=p;render()}).then(function(f){delete finUp[id];var t=find(id);if(!t){tfDrop(f);render();toast("This task was deleted, so the PDF was not kept.");return}
-      var k=finKey(t),old=t[k],n=Object.assign({},t);n[k]=f;var saved=put(n,'uploaded the final PDF for "'+t.task+'"'+(t.client?" · "+t.client:""));
+      var k=finKey(t),old=t[k],n=Object.assign({},t);n[k]=f;if(then&&then!=="end"&&isOpen(n)){n.status=then;n.statusAt=Date.now();n.doneAt=n.doneAt||Date.now()}var saved=put(n,'uploaded the final PDF for "'+t.task+'"'+(t.client?" · "+t.client:""));
       if(editing&&editing.id===id&&$("dlg").open){editing=n;TFS.forEach(function(x){if(x[1]===k&&(!tfCur[x[0]]||(old&&tfCur[x[0]].id===old.id)))tfCur[x[0]]=f});tfVis()}
-      return saved.then(function(ok){if(!ok)return;if(old)tfDrop(old);if(f.big)pcAsk();toast("Final PDF uploaded")})},function(m){delete finUp[id];render();toast(m)})});
+      return saved.then(function(ok){if(!ok)return;if(old)tfDrop(old);if(f.big||old)pcAsk();if(then==="end"){var e=find(id);if(e&&!document.querySelector("dialog[open]")){endTask(e);return}}toast(then&&then!=="end"?"Final PDF uploaded. Task marked "+S[then]:"Final PDF uploaded")})},function(m){delete finUp[id];render();toast(m)})});
   TFS.forEach(function(x){var p=x[0];
   $(p+"Pick").onclick=function(){$(p+"File").value="";$(p+"File").click()};
   $(p+"Info").onclick=$(p+"View").onclick=function(){if(tfCur[p])tfOpen(tfCur[p])};
@@ -1239,7 +1309,7 @@ textarea{resize:vertical;min-height:64px}
     var bad=tfBad(file);if(bad){toast(bad);return}
     var no=dlgNo;tfBusy=true;tfVis();$(p+"Info").textContent="Uploading "+file.name+"…";
     tfSend(file,function(n){if(no!==dlgNo||!$("dlg").open)return false;$(p+"Info").textContent="Uploading "+file.name+"… "+n+"%"})
-      .then(function(f){if(no!==dlgNo||!$("dlg").open){tfDrop(f);if(no===dlgNo)tfBusy=false;return}tfBusy=false;tfNew.push(f);tfCur[p]=f;tfVis();toast("PDF attached. Press Save task to keep it.")},function(m){if(no!==dlgNo)return;tfBusy=false;tfVis();toast(m)})})});
+      .then(function(f){if(no!==dlgNo||!$("dlg").open){tfDrop(f);if(no===dlgNo)tfBusy=false;return}tfBusy=false;tfNew.push(f);tfCur[p]=f;tfVis();toast(["fd","sf","tr"].some(function(q){return q===p&&!$(q+"End").hidden})?"PDF attached. Press End task to finish the task, or Save task to keep it open.":"PDF attached. Press Save task to keep it.",5000)},function(m){if(no!==dlgNo)return;tfBusy=false;tfVis();toast(m)})})});
   $("dWork").addEventListener("change",tfVis);
   $("dlg").addEventListener("close",function(){tfNew.forEach(function(f){if(tfKeep.indexOf(f.id)<0)tfDrop(f)});tfNew=[];tfKeep=[];tfBlob={}});
   var tfKeep=[];
@@ -1256,6 +1326,9 @@ textarea{resize:vertical;min-height:64px}
   $("form").addEventListener("submit",function(e){
     e.preventDefault();var task=$("dTask").value.trim();if(!task)return;
     if(tfBusy){toast("Please wait, the PDF is still uploading.");return}
+    /* tasks finished earlier without a Final PDF can still be edited */
+    var fin={work:$("dWork").value,task:task,doc:$("dDoc").value,finalpdf:tfCur.fd,sfinal:tfCur.sf,treport:tfCur.tr};
+    if(CLOSED.indexOf($("dStatus").value)>=0&&!finOK(fin)&&!(editing&&!isOpen(editing)&&!finOK(editing))){var fk=finKey(fin),fs=TFS.find(function(x){return x[1]===fk})[0];tfVis();$("cdBox").open=true;$(fs+"Pick").scrollIntoView({block:"center"});toast("Attach the "+PDFN[fk]+" PDF first. A task is finished only after its final PDF is uploaded.",7000);return}
     if(!addPay(true))return;
     var t=editing?Object.assign({},editing):{id:uid("t"),createdAt:Date.now(),statusAt:Date.now(),doneAt:0,status:"",example:false};
     var s=$("dStatus").value;
@@ -1266,19 +1339,19 @@ textarea{resize:vertical;min-height:64px}
     t.lease=leaseVis()&&(L.prop||L.start||L.end)?L:null;var SP=readObj(STF);t.stamp=stVis()&&(SP.amt||SP.no||SP.reg)?SP:null;
     t.inq=iqVis()?readObj(IQF):null;if(t.inq&&t.inq.mob&&!t.cdet.mob)t.cdet.mob=t.inq.mob;
     /* a PDF box not touched here keeps what is saved now, so a PDF added meanwhile by someone else is not lost; replaced files go only after the task is saved */
-    var live=editing&&find(editing.id),gone=[];
-    TFS.forEach(function(x){var c=tfCur[x[0]],oldF=editing&&editing[x[1]];if(live&&(c?c.id:"")===(oldF?oldF.id:"")){t[x[1]]=live[x[1]];return}t[x[1]]=c;if(c)tfKeep.push(c.id);if(oldF)gone.push(oldF)});
+    var live=editing&&find(editing.id),oldF=[];
+    TFS.forEach(function(x){var c=tfCur[x[0]],was=editing&&editing[x[1]];if(live&&(c?c.id:"")===(was?was.id:"")){t[x[1]]=live[x[1]];return}t[x[1]]=c;if(c)tfKeep.push(c.id);if(was)oldF.push(was)});
     if(t.lease&&oldL&&oldL.closed&&oldL.end===t.lease.end){t.lease.closed=oldL.closed;if(oldL.renewedBy)t.lease.renewedBy=oldL.renewedBy}
     t.pays.filter(function(p){return had.indexOf(payKey(p))<0}).forEach(function(p){log((me||"Someone")+" recorded "+inr(+p.amt)+" "+payTxt(p)+' for "'+t.task+'"'+(t.client?" · "+t.client:""))});
     t=keepLive(t,editing,live);var toPc=TFS.some(function(x){var c=t[x[1]];return c&&c.big&&tfKeep.indexOf(c.id)>=0});
-    $("dlg").close();put(t,(editing?"edited":"added")+' "'+t.task+'"'+(t.client?" · "+t.client:"")).then(function(ok){if(ok){gone.forEach(tfDrop);if(toPc)pcAsk()}});toast(editing?"Task updated":"Task added");
+    $("dlg").close();put(t,(editing?"edited":"added")+' "'+t.task+'"'+(t.client?" · "+t.client:"")).then(function(ok){if(ok){oldF.forEach(tfDrop);if(toPc||oldF.length)pcAsk()}});toast(editing?"Task updated":"Task added");
     if(renewFrom){var o=find(renewFrom);renewFrom=null;if(o&&o.lease){var on=Object.assign({},o);on.lease=Object.assign({},o.lease,{closed:"renewed",renewedBy:t.id});put(on,"marked "+(o.client||o.task)+" agreement as renewed")}}
   });
   $("tabs").addEventListener("click",function(e){var b=e.target.closest(".tab");if(b)go(b.dataset.tab)});
   $("meSel").addEventListener("change",function(){me=this.value;try{localStorage.setItem(LS+"me",me)}catch(e){}render()});
   document.querySelector("main").addEventListener("click",function(e){
     if(e.target.closest("[data-new]")){openDlg(null);return}
-    var x=e.target.closest("[data-sinfo],[data-renew],[data-norenew],[data-delrem],[data-who],[data-who-go],[data-assign],[data-glance],[data-glance-go],[data-view],[data-person],[data-go],[data-edit],[data-client],[data-stat],[data-act],[data-rm],#clearEg");if(!x)return;
+    var x=e.target.closest("[data-sinfo],[data-renew],[data-norenew],[data-delrem],[data-who],[data-who-go],[data-assign],[data-glance],[data-glance-go],[data-person],[data-go],[data-edit],[data-client],[data-stat],[data-act],[data-rm],#clearEg");if(!x)return;
     if(x.dataset.sinfo){sOpen(x.dataset.sinfo);return}
     if(x.id==="clearEg"){tasks.filter(function(t){return t.example}).forEach(del);toast("Examples removed");return}
     if(x.dataset.go){go(x.dataset.go);return}
@@ -1290,12 +1363,11 @@ textarea{resize:vertical;min-height:64px}
     if(x.dataset.norenew){var nt=find(x.dataset.norenew);if(!nt)return;if(!x.classList.contains("armed")){x.classList.add("armed");x.textContent="Sure? Tap again";return}
       var nn=Object.assign({},nt);nn.lease=Object.assign({},nt.lease,{closed:"not renewed"});put(nn,"closed renewal reminder for "+(nt.client||nt.task)+" (not renewed)");toast("Reminder closed");return}
     if(x.dataset.who!=null){wSel=wSel===x.dataset.who?null:x.dataset.who;render();return}
-    if(x.dataset.whoGo!=null){["q","fClient","fProp","fRem","fType","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";setView("all","");fill($("fPerson"),"All",staff(),x.dataset.whoGo);go("tasks");return}
+    if(x.dataset.whoGo!=null){["q","fClient","fProp","fRem","fType","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";setSt("");fill($("fPerson"),"All",staff(),x.dataset.whoGo);go("tasks");return}
     if(x.dataset.assign!=null){openDlg(null,false,x.dataset.assign);return}
     if(x.dataset.glance){gProp="";gSel=gSel===x.dataset.glance?"":x.dataset.glance;render();return}
-    if(x.dataset.glanceGo){var g=x.dataset.glanceGo.split(":");["q","fClient","fProp","fRem","fType","fPerson","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";setView(g[0],g[1]);F.recent=+g[2]||0;go("tasks");return}
-    if(x.dataset.view){setView(x.dataset.view,"");return}
-    if(x.dataset.stat!=null){setSt(F.view==="open"&&$("fStatus").value===x.dataset.stat?"":x.dataset.stat);return}
+    if(x.dataset.glanceGo){var g=x.dataset.glanceGo.split(":");if(g[0]==="ended"){goEnded(g[1],g[2]);return}["q","fClient","fProp","fRem","fType","fPerson","fDue"].forEach(function(i){$(i).value=""});$("fOrder").value="std";setSt(g[0]==="closed"&&!g[1]?"fin":g[1]);go("tasks");return}
+    if(x.dataset.stat!=null){setSt($("fStatus").value===x.dataset.stat?"":x.dataset.stat);return}
     if(x.dataset.rm){if(notReady())return;var k=x.dataset.rm;if(k==="types"&&!cfg.types.length)cfg.types=TYPES.slice();if(k==="accounts"&&!cfg.accounts.length)cfg.accounts=ACCTS.slice();cfg[k]=cfg[k].filter(function(v){return v!==x.dataset.v});saveCfg();return}
     if(x.dataset.client&&!x.dataset.act){$("fClient").value=x.dataset.client;setSt("");go("tasks");return}
     var r=x.closest("tr"),t=r&&find(r.dataset.id),a=x.dataset.act;if(!t)return;
@@ -1305,12 +1377,12 @@ textarea{resize:vertical;min-height:64px}
     else if(a==="client"){$("fClient").value=t.client;render()}
     else if(a==="move")move(t,x.dataset.to);
     else if(a==="finview"){var ff=t[finKey(t)];if(ff)tfOpen(ff)}
-    else if(a==="finadd")finPick(t);
-    else if(a==="del"){if(!x.classList.contains("armed")){x.classList.add("armed");x.textContent="Sure?";return}del(t);toast("Task deleted")}
+    else if(a==="endtask")endTask(t);
+    else if(a==="del"){if(!x.classList.contains("armed")){x.classList.add("armed");x.textContent="Sure?";return}del(t);toast(t.example?"Task deleted":"Task deleted. It can be restored from Settings.",5000)}
   });
   document.querySelector("main").addEventListener("change",function(e){
     var a=e.target.dataset.act,r=e.target.closest("tr"),t=r&&find(r.dataset.id);if(!t||!a)return;
-    if(a==="status"){var was=isOpen(t);move(t,e.target.value);var nw=find(t.id);if(was&&nw&&!isOpen(nw)&&nw.work!=="Inquiry"&&!nw[finKey(nw)])finAsk(nw)}
+    if(a==="status")move(t,e.target.value)
     else if(a==="person"){var n=Object.assign({},t);n.person=e.target.value;put(n,'assigned "'+t.task+'" to '+(n.person||"nobody"))}
     else if(a==="fee"){var m=Object.assign({},t);m.fee=Math.max(0,+e.target.value||0);if(m.fee!==t.fee){e.target.blur();put(m,'set fee '+inr(m.fee)+' on "'+t.task+'"')}}
   });
