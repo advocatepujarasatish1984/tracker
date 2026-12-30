@@ -10,6 +10,7 @@ The firm's task tracker as a website: hosted on Vercel, data in Supabase.
 - `supabase-shim.js` – the link between the page and Supabase.
 - `api/config.js` – gives the page the Supabase URL and public key from Vercel's environment variables.
 - `app/` – the phone app: name and colours (`manifest.webmanifest`), icons, phone layout, install help and the "no internet" page.
+- `app/wa-parse.js` – reads a copied WhatsApp message for the "Paste from WhatsApp" button. Test: `node --test tests/wa-parse.test.js`.
 - `sw.js` – lets phones install the site as an app. It keeps no tasks or client details on the phone.
 - `supabase/schema.sql` – the table and its access rule. Run once in Supabase.
 - `api/sb.js` – passes database requests through the site, for networks that block supabase.co.

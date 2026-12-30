@@ -302,6 +302,7 @@ label input,label select,label textarea{background:var(--soft);border:1px solid 
 textarea{resize:vertical;min-height:64px}
 .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:4px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 15px;border-radius:8px;font-size:13.5px;z-index:50;max-width:calc(100vw - 32px)}
+#wpNote{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:10px 12px;font-size:13px}#wpNote[hidden]{display:none}#wpNote ul{margin:6px 0 0;padding-left:18px;color:var(--late)}#wpNote pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:6px 0 0;max-height:160px;overflow:auto}
 </style>
 
 <link rel="stylesheet" href="/app/app.css">
@@ -505,9 +506,18 @@ textarea{resize:vertical;min-height:64px}
     <div class="actions"><button class="btn" id="xCancel" type="button">Cancel</button><button class="btn primary" type="submit">Save</button></div>
   </form>
 </dialog>
+<dialog id="wpdlg">
+  <form id="wpForm" method="dialog">
+    <h2>Paste from WhatsApp</h2>
+    <p id="wpMsg" role="status" style="margin:0;font-size:14px"></p>
+    <label>Message<textarea id="wpText" rows="9" maxlength="20000" placeholder="Client: …&#10;Mobile: …&#10;Work: Sale Deed&#10;Property: …&#10;Fees: 15000&#10;Advance: 5000 cash to …&#10;Due: 5/1/2027&#10;Staff: …"></textarea></label>
+    <div class="actions"><button class="btn" id="wpCancel" type="button">Cancel</button><button class="btn primary" type="submit">Fill the task form</button></div>
+  </form>
+</dialog>
 <dialog id="dlg">
   <form id="form" method="dialog">
-    <h2 id="dlgTitle">New task</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding-top:8px"><h2 id="dlgTitle">New task</h2><button class="btn rw" id="wpBtn" type="button" title="Fill this form from a copied WhatsApp message">Paste from WhatsApp</button></div>
+    <div id="wpNote" hidden></div>
     <div class="grid2">
       <label>Work<select id="dWork"><option value="">Select work</option><option>Revenue Work</option><option>Revenue Case</option><option>Criminal Case</option><option>Matrimonial Case</option><option>Civil Case</option><option>Notary Work</option><option>Title Search Report</option><option>Inquiry</option><option>Other Work</option></select></label>
       <label hidden>Revenue type<select id="dCat"></select></label>
@@ -719,6 +729,7 @@ textarea{resize:vertical;min-height:64px}
 </dialog>
 
 <script src="supabase-shim.js"></script>
+<script src="/app/wa-parse.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous"></script>
 <script>
 (function(){
@@ -1152,8 +1163,9 @@ textarea{resize:vertical;min-height:64px}
   $("pAdd").onclick=function(){addPay(false)};
   $("dFee").addEventListener("input",payList);
   $("dPays").addEventListener("click",function(e){var b=e.target.closest("[data-rmpay]");if(b){dPays.splice(+b.dataset.rmpay,1);payList()}});
+  function dlgTop(){$("dlg").scrollTop=0;$("form").scrollTop=0}
   function openDlg(t,toPay,who){
-    dlgNo++;tfBusy=false;
+    dlgNo++;tfBusy=false;$("wpNote").hidden=true;$("wpBtn").hidden=!!t;
     dPays=t?(t.pays||[]).map(function(p){return Object.assign({},p)}):[];
     $("pAcct").innerHTML='<option value="">Received in account…</option>'+opts(accounts(),"");
     $("pBy").innerHTML='<option value="">Cash received by…</option>'+opts(["Owner (Adv. Satish Pujara)"].concat(staff()),"");
@@ -1163,8 +1175,8 @@ textarea{resize:vertical;min-height:64px}
     setWCD("d",t?t.work:"",t?t.cat:"",t?t.doc:"");$("dTask").dataset.auto="";$("dTask").value=t?t.task:"";$("dClient").value=t?t.client:"";$("dProp").value=t?t.prop||"":"";staffSel($("dPerson"),"Unassigned",t?t.person:(who!=null?who:me),"");staffSel($("dVerify"),"Not verified yet",t?t.verifier||"":"",$("dPerson").value);
     $("dDue").value=t?t.due:"";$("dFee").value=t&&t.fee?t.fee:"";$("dHold").value=t?t.hold:"";$("dRemarks").value=t?t.remarks:"";
     renewFrom=null;fillCD(cdOf(t));ooLock($("cdBox"));fillLS(t?t.lease:null);leaseVis();fillST(t?t.stamp:null);fillIQ(t?t.inq:null);fillOD(t);TFS.forEach(function(x){tfCur[x[0]]=t&&t[x[1]]?t[x[1]]:null});tfNew=[];tfVis();$("cdBox").open=!t||!Object.keys(t.cdet||{}).length?!t:false;
-    payList();$("dlg").showModal();
-    if(toPay){$("pAmt").focus();$("pAmt").scrollIntoView({block:"center"})}else $("dTask").focus();
+    payList();if(!$("dlg").open)$("dlg").showModal();
+    if(toPay){$("pAmt").focus();$("pAmt").scrollIntoView({block:"center"})}else{$("dTask").focus({preventScroll:true});dlgTop()}
   }
   $("newBtn").onclick=function(){openDlg(null)};
   $("cancelBtn").onclick=function(){$("dlg").close()};
@@ -1469,7 +1481,7 @@ textarea{resize:vertical;min-height:64px}
     q.st="Done";if(q.mob&&!cd.mob)cd.mob=q.mob;
     var d=Object.assign({},find(o.id)||o,{client:name,person:who,inq:q,cdet:Object.assign({},cdOf(o)||{},cd),status:"done",statusAt:Date.now(),doneAt:o.doneAt||Date.now()});
     $("dlg").close();put(d,"converted inquiry of "+(name||"customer")+" to work");
-    openDlg(null,false,who);$("dClient").value=name;fillCD(cd);$("cdBox").open=true;if(q.rate)$("dFee").value=q.rate;$("dRemarks").value=q.why?"From inquiry: "+q.why:"";
+    openDlg(null,false,who);$("wpBtn").hidden=true;$("dClient").value=name;fillCD(cd);$("cdBox").open=true;if(q.rate)$("dFee").value=q.rate;$("dRemarks").value=q.why?"From inquiry: "+q.why:"";
     toast("Inquiry marked Done. Select the Work for the new task.");$("dWork").focus()};
   ["iqSt","iqNext"].forEach(function(i){$(i).addEventListener("change",function(){iqSync();iqVis()})});
   $("iqSrc").addEventListener("change",iqVis);
@@ -1557,8 +1569,50 @@ textarea{resize:vertical;min-height:64px}
   ["lTermN","lUnit"].forEach(function(i){$(i).addEventListener("input",function(){var n=+$("lTermN").value||0;$("lTerm").value=n?n*($("lUnit").value==="y"?12:1):"";lCalc()})});
   ["lEnd","lRem"].forEach(function(i){$(i).addEventListener("input",lInfo)});
   $("dTask").addEventListener("input",leaseVis);["dDoc","dWork","dCat"].forEach(function(i){if($(i))$(i).addEventListener("change",function(){setTimeout(leaseVis,0)})});
+  /* ---------- Paste from WhatsApp: fills the new-task form from a copied message (read by app/wa-parse.js). Nothing is saved until Save task. ---------- */
+  var wpQ=[],wpNo=0,wpAll=0;
+  function wpAsk(msg,text){$("wpMsg").textContent=msg;$("wpText").value=text||"";$("wpdlg").showModal();$("wpText").focus()}
+  function wpStart(text){
+    var l=window.waParse.split(text).filter(function(m){var o=window.waParse.parse(m).o;return o.task||o.client||o.mob});
+    if(!l.length)return false;wpQ=l;wpNo=1;wpAll=l.length;wpFill(wpQ.shift());return true}
+  function wpNext(){if(!wpQ.length||document.querySelector("dialog[open]"))return;wpNo++;wpFill(wpQ.shift())}
+  function wpFill(msg){
+    var r=window.waParse.parse(msg,{staff:staffOnly(""),accounts:accounts()}),o=r.o,chk=r.bad.map(function(b){return"Not understood: "+b});
+    var set=function(id,v){if(v!=null&&v!=="")$(id).value=v},iq=o.work==="Inquiry";
+    openDlg(null);$("dlgTitle").textContent="New task from WhatsApp"+(wpAll>1?" ("+wpNo+" of "+wpAll+")":"");
+    if(o.work)setWCD("d",o.work,o.cat,o.doc);set("dTask",o.task.slice(0,120));
+    if(o.client){var same=tasks.find(function(t){return(t.client||"").trim().toLowerCase()===o.client.toLowerCase()});set("dClient",same?same.client:o.client.slice(0,120))}
+    set("dProp",(o.prop||"").slice(0,300));if(o.person)staffSel($("dPerson"),"Unassigned",o.person,"");staffSel($("dVerify"),"Not verified yet",o.verifier||"",$("dPerson").value);
+    set("dDue",o.due);set("dRemarks",(o.remarks||"").slice(0,2000));if(o.hold){set("dHold",o.hold.slice(0,120));if(!iq)$("dStatus").value="on_hold"}
+    fillCD(o);$("cdBox").open=CDF.some(function(f){return o[f[0]]});
+    if(iq){fillIQ({mob:o.mob,date:ymd(new Date()),from:"Message",why:(o.remarks||"").slice(0,400),rate:o.fee,st:o.hold?"Hold":"Follow-up",next:o.due});iqSync();if(o.adv)chk.push("The advance of "+inr(o.adv)+" was left out: an inquiry has no payments.")}
+    else{
+      set("dFee",o.fee);
+      if(o.adv){set("pAmt",o.adv);set("pMode",o.mode);payMode();if(o.mode==="Cash")set("pBy",o.by);else if(o.mode){set("pAcct",o.acct);set("pRef",o.ref)}
+        if(!o.mode)chk.push("Advance "+inr(o.adv)+": choose how it was received.");else if(o.mode==="Cash"?!$("pBy").value:!$("pAcct").value)chk.push("Advance "+inr(o.adv)+": choose "+(o.mode==="Cash"?"who received the cash.":"which account received it."));
+        else addPay(true);
+        if(o.fee&&o.adv>o.fee)chk.push("The advance is more than the fees.")}
+      if(o.start){fillLS({prop:o.prop,start:o.start,term:String(o.term||11),unit:o.unit||"m",end:addMonths(o.start,o.term||11),rent:o.rent,dep:o.dep})}
+      else if(o.rent||o.dep||o.term)chk.push("The agreement has no start date.");
+    }
+    payList();stVis();iqVis();leaseVis();tfVis();
+    if(!o.task)chk.push("The work was not found. Please select it.");if(!o.client)chk.push("The client name was not found.");
+    var c=$("dClient").value.toLowerCase();if(c&&tasks.some(function(t){return isOpen(t)&&(t.client||"").toLowerCase()===c&&t.task.toLowerCase()===o.task.toLowerCase()}))chk.push("This client already has an open "+o.task+" task. Is it the same one?");
+    $("wpNote").innerHTML="<b>Please check every box, then press Save task.</b>"+(chk.length?"<ul>"+chk.map(function(x){return"<li>"+esc(x)+"</li>"}).join("")+"</ul>":"")+'<details style="margin-top:6px"><summary>Show the message</summary><pre>'+esc(msg)+"</pre></details>";
+    $("wpNote").hidden=false;if(document.activeElement)document.activeElement.blur();dlgTop();
+  }
+  $("wpBtn").onclick=function(){
+    if(tfBusy||tfNew.length){toast("Paste the message first, then attach the PDFs. Remove the attached PDF, or press Cancel and start again.",6000);return}
+    var form=dlgNo,gone=function(){return form!==dlgNo||!$("dlg").open||$("wpdlg").open||tfBusy||tfNew.length};
+    var no="Copy the message in WhatsApp, then paste it here.";
+    if(!navigator.clipboard||!navigator.clipboard.readText){wpAsk(no);return}
+    navigator.clipboard.readText().then(function(t){if(gone())return;if(!t.trim())wpAsk("Nothing is copied. "+no);else if(!wpStart(t))wpAsk("No task was found in the copied text. Correct it here, or paste another message.",t)},function(){if(!gone())wpAsk(no)})};
+  $("wpCancel").onclick=function(){$("wpdlg").close()};
+  $("wpForm").addEventListener("submit",function(e){e.preventDefault();var t=$("wpText").value;if(!t.trim()){$("wpText").focus();return}$("wpdlg").close();if(!wpStart(t))wpAsk("No task was found in this text. Write at least the client name or the work.",t)});
+  /* more than one message was pasted: the next one opens when this form is saved or cancelled */
+  $("dlg").addEventListener("close",function(){setTimeout(wpNext,0)});
   function renewOpen(o){
-    openDlg(null,false,o.person||"");setWCD("d",o.work,o.cat,o.doc);$("dTask").value=o.task;$("dClient").value=o.client||"";$("dProp").value=o.prop||"";fillCD(cdOf(o));
+    openDlg(null,false,o.person||"");$("wpBtn").hidden=true;setWCD("d",o.work,o.cat,o.doc);$("dTask").value=o.task;$("dClient").value=o.client||"";$("dProp").value=o.prop||"";fillCD(cdOf(o));
     var L=Object.assign({},o.lease);delete L.closed;delete L.renewedBy;if(L.end){L.start=addDays(L.end,1);L.end=L.term?addMonths(L.start,+L.term):""}
     fillLS(L);leaseVis();renewFrom=o.id;$("dlgTitle").textContent="Renewal · "+(o.client||o.task);
   }
